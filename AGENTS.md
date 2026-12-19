@@ -51,3 +51,11 @@ npm run demo:cli
 2. **Never expose secret keys:** Agent `secretKey` values stay strictly inside server memory; never serialize them into HTTP responses, logs, or commits.
 3. **HMAC-bound challenges + Replay Lock:** Every 402 challenge ID (`mpp_<12hex><8hmac>`) is verified with `timingSafeEqual` and locked single-use by both `challengeId` and `txHash` (`HTTP 409 Conflict` on replay).
 4. **CORS headers:** Always expose `WWW-Authenticate` and `Payment-Receipt` via `Access-Control-Expose-Headers`.
+
+---
+
+## Lane C (`web/`) agent notes
+- Run web checks from the repo root: `npm -w web test` (vitest + testing-library) and `npm -w web run build`.
+- Tests mock `fetch` with `vi.stubGlobal`. Never call the live API or Stellar from tests or screenshots.
+- `web/src/` layout: `App.tsx` (state + handlers), `types.ts`, `api.ts`, `format.ts`, `components/` (WalletCard, PolicyCard, EndpointsCard, Inspector, Ledger), each with a `*.test.tsx`.
+- Only edit `web/` (plus `DEVLOG.md` and `AGENTS.md`). Needs for other lanes go in `web/LANE_C_NOTES.md`.

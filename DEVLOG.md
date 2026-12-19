@@ -4,6 +4,18 @@ Chronological log of major milestones, architectural decisions, and on-chain ver
 
 ---
 
+## 2026-12-19 — Lane C (`web/`): test runner and component split (Musty)
+
+### Shipped
+- **`musty/web-test-setup`:** added vitest, jsdom, @testing-library/react, jest-dom and user-event as `web` devDependencies (approved by Musty; root `package-lock.json` changed only because of them). Added `npm -w web test` and a smoke test (App renders with `fetch` mocked). Untracked `web/tsconfig.tsbuildinfo`; `web/.gitignore` now ignores `*.tsbuildinfo`.
+  - Checks run: `npm -w web test` -> 1 file, 1 test passed. `npm -w web run build` -> built OK.
+- **`musty/web-split-components`:** split `web/src/App.tsx` (977 -> 348 lines) into `types.ts`, `api.ts`, `format.ts` and `components/` (WalletCard, PolicyCard, EndpointsCard, Inspector, Ledger). State and handlers stay in `App.tsx`. One render test file per component. No behavior change.
+  - Checks run: `npm -w web test` -> 6 files, 23 tests passed. `npm -w web run build` -> built OK.
+  - Independent check: DOM output of base vs branch identical at 4 steps (load, fund, paid call, wire tab) with the API mocked.
+- tx hashes: none, UI only.
+
+---
+
 ## 2026-12-19 — Day 1: Core Architecture, Live Testnet Proof, Security Hardening & Protocol 30 Contract Deploy
 
 ### Shipped
