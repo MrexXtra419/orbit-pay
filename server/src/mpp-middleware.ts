@@ -1,7 +1,10 @@
+import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import {
+  challengeMemoMatches,
   formatPaymentReceiptHeader,
   formatWwwAuthenticate,
+  isChallengeExpired,
   parseAuthorizationHeader,
   xlmToStroops,
   type MppChallenge,
@@ -32,8 +35,15 @@ export class MppGatewayStore {
   public readonly receipts: MppReceipt[] = [];
   private readonly hmacSecret: string;
 
-  constructor(hmacSecret = process.env.MPP_SECRET_KEY || 'orbitpay-ephemeral-hmac-secret') {
-    this.hmacSecret = hmacSecret;
+  constructor(hmacSecret?: string, nodeEnv: string | undefined = process.env.NODE_ENV) {
+    if (hmacSecret) {
+      this.hmacSecret = hmacSecret;
+    } else if (nodeEnv === 'development') {
+      // Dev-only ephemeral secret; challenges do not survive restarts.
+      this.hmacSecret = crypto.randomBytes(32).toString('hex');
+    } else {
+      throw new Error('MPP_SECRET_KEY must be set outside development.');
+    }
   }
 
   public isValidSignedId(id: string): boolean {
@@ -155,8 +165,7 @@ export function createMppMiddleware(options: {
       return;
     }
 
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (nowSec > stored.challenge.request.expiresAt) {
+    if (isChallengeExpired(stored.challenge)) {
       res.status(402).json({
         error: 'challenge_expired',
         message: 'MPP challenge expired. Request a fresh 402 challenge.',
@@ -176,6 +185,15 @@ export function createMppMiddleware(options: {
       res.status(402).json({
         error: 'payment_verification_failed',
         message: verification.reason || 'On-chain verification failed.',
+      });
+      return;
+    }
+
+    // Fail-closed: the on-chain memo must be exactly the challenge ID, even for injected verifiers.
+    if (!challengeMemoMatches(stored.challenge.id, verification.memo)) {
+      res.status(402).json({
+        error: 'memo_mismatch',
+        message: 'Transaction memo does not match the MPP challenge ID.',
       });
       return;
     }

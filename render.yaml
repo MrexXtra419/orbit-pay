@@ -3,7 +3,8 @@ services:
     name: orbitpay-mpp-gateway
     runtime: node
     plan: free
-    buildCommand: npm install && npm --workspace=packages/mpp-core run build && npm --workspace=server run build
+    buildCommand: npm ci && npm --workspace=packages/mpp-core run build && npm --workspace=server run build
+    healthCheckPath: /health
     startCommand: npm --workspace=server run start
     envVars:
       - key: NODE_ENV
@@ -14,5 +15,13 @@ services:
         value: https://horizon-testnet.stellar.org
       - key: MPP_SECRET_KEY
         generateValue: true
+      # CORS_ORIGIN is fail-closed (server refuses to start without it).
+      # Until the web project URL is shared, set the placeholder
+      # https://pending-web.invalid in the Render dashboard, then replace it
+      # with the real web origin (comma-separate multiple origins).
       - key: CORS_ORIGIN
-        value: "*"
+        sync: false
+      - key: STELLAR_RECIPIENT_PUBLIC_KEY
+        sync: false
+      - key: ORBIT_VAULT_CONTRACT_ID
+        sync: false

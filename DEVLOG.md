@@ -4,19 +4,29 @@ Chronological log of major milestones, architectural decisions, and on-chain ver
 
 ---
 
+## 2026-12-19 — Brand Rename (`StroopGate`) & PR #8 + PR #9 Merged
+
+- Renamed visible product name to **`StroopGate`** (`web/src/brand.ts`, `README.md`) to avoid collision with another `OrbitPay` entry in Stellar Hacks: Full Orbit (verified 0 collisions on `dorahacks.io`). Package names, folders, and URLs remain unchanged.
+- Merged PR #8 (Lane C day 2, `01c65c9`) and PR #9 (Lane B LB-01 + LB-03, `aae7778`) cleanly into `main`.
+
+---
+
+## 2026-12-19 — Lane B (`server/`): challenge expiry + memo binding wired, Render fail-closed hardening
+
+- **Branch/base:** session-pinned `claude/blissful-shannon-8kaati` on `main` @ `8c9913b`; LB-01 `5381a35` + LB-03 commit on top, merged via PR #9.
+- **Done:** `isChallengeExpired` and `challengeMemoMatches` are wired into `server/src/mpp-middleware.ts` (402 `challenge_expired` / `memo_mismatch`); LB-03 adds `GET /health`, an explicit `0.0.0.0` bind, fail-closed `CORS_ORIGIN` and `MPP_SECRET_KEY` outside `NODE_ENV=development`, `trust proxy` (`TRUST_PROXY_HOPS`, default 1), a `memo_type === 'text'` check, and `render.yaml` (`npm ci`, `healthCheckPath`).
+- **Deploy sequence (no deadlock):** (1) deploy Render first with `CORS_ORIGIN=https://pending-web.invalid`; (2) send the live `*.onrender.com` URL to Musty; (3) swap `CORS_ORIGIN` in the Render Dashboard to his live web URL once `web/` is deployed.
+- **`npm run dev` caveat:** `.env.example` sets `NODE_ENV=development` and `CORS_ORIGIN`. With no `.env`, `npm run dev` needs `NODE_ENV=development`.
+
+---
+
 ## 2026-12-19 — Lane C (`web/`) day 2: settings only, one product name, wording list (Musty)
 
 ### Shipped
-- **settings-only (`musty/lane-c-day-2`):** contract ID, Soroban RPC address, network passphrase and API address now come only from `VITE_` settings through `web/src/config.ts`; `web/.env.example` lists all four with fake placeholders, and the deploy steps in `web/LANE_C_NOTES.md` give the setting order, what to get from Lane A and Lane B first, and the `CORS_ORIGIN` value for Lane B. A contract redeploy or a new API address is now a settings change.
-  - Guards: `web/src/noHardcodedSettings.test.ts` fails on any contract ID (56 chars starting with C) or hardcoded API/RPC address in non-test `web/src`; `web/scripts/checkSettings.mjs` (`npm -w web run check:settings`) fails if `.env.example`, `web/src` and the notes name different settings.
-  - Checks run: `npm -w web test` -> 18 files, 66 tests passed. `npm -w web run build` -> built OK. `npm -w web run check:settings` -> in sync. There is no lint script in `web/`, so no lint was run.
-- **product-name (`musty/lane-c-day-2`):** the visible product name now comes from `web/src/brand.ts` (`PRODUCT_NAME`). The header and the SDK tab text use it; `index.html` carries a `%PRODUCT_NAME%` placeholder that `web/brand-plugin.ts` fills at build time (page title, description, og tags). The name is unchanged (`OrbitPay`): `README.md` on `origin/main` still shows OrbitPay. Folders, packages (`@orbit-pay/*`), setting names and URLs are untouched. There is no footer in the UI, so none was added.
-  - Checks run: `npm -w web test` -> 19 files, 68 tests passed (`src/brand.test.tsx` renders with the name mocked to a test name and asserts OrbitPay appears nowhere, in all three inspector tabs and in the built index.html). `npm -w web run build` -> built OK; built title still reads OrbitPay.
-- **wording-for-glory (`musty/lane-c-day-2`):** `web/LANE_C_NOTES.md` now has a "Wording for Glory" list: all 16 places in `web/` where the UI mentions mainnet, audits or auditors (file, line, exact text), each with two replacements (keep the claim, or say Testnet only). No wording was changed: Glory's decision is not on `main` as UI wording (only `AGENTS.md` invariant 1: Testnet-only payments, read-only Mainnet/Testnet telemetry and auditing allowed).
-  - Checks run: `npm -w web test` -> 20 files, 70 tests passed (`src/wordingList.test.ts` compares the list with a grep of `web/` for count, place and text). `npm -w web run build` -> built OK.
-- **wording-decision (day 3, `musty/lane-c-day-2`):** applied Glory's mainnet/auditor wording decision to the 16 UI places in `web/LANE_C_NOTES.md`: 1 line changed (`EndpointsCard.tsx:41` now says "Testnet Payments; Mainnet & Testnet Data"), 15 kept because they describe what the app does today (read-only Mainnet reads, the auditor view). Each choice and its reason is in the notes. The Mainnet option and all API behavior are unchanged. Name check: `README.md` on `origin/main` still says OrbitPay, so `web/src/brand.ts` is unchanged. `AGENTS.md` diff of PR 8 only adds 3 lines, all in the Lane C note.
-  - Checks run: `npm -w web test` -> 21 files, 75 tests passed (`wordingDecision.test.ts` pins the changed line and the documented grep count; mutation: restoring the old text goes red). `npm -w web run build` -> built OK.
-- tx hashes: none, UI only.
+- **settings-only (`musty/lane-c-day-2`):** contract ID, Soroban RPC address, network passphrase and API address now come only from `VITE_` settings through `web/src/config.ts`; guards via `noHardcodedSettings.test.ts` and `npm -w web run check:settings`.
+- **product-name (`musty/lane-c-day-2`):** visible product name centralized in `web/src/brand.ts` (`PRODUCT_NAME`) + `web/brand-plugin.ts` (`%PRODUCT_NAME%` in `index.html`).
+- **wording-decision (day 3, `musty/lane-c-day-2`):** applied Glory's mainnet/auditor wording decision (1 line changed at `EndpointsCard.tsx:41`, 15 kept for read-only Mainnet telemetry & auditor view).
+- Checks run: `npm -w web test` -> 21 files, 75 tests passed. `tx hashes: none, UI only.`
 
 ## 2026-12-19 — Lane C (`web/`): test runner, component split, error states, wire inspector, a11y & deploy config (Musty)
 

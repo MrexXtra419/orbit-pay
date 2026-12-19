@@ -1,4 +1,4 @@
-# OrbitPay — Stellar MPP (HTTP 402) AI Agent Micropayments & Spending-Cap Vault
+# StroopGate — Stellar MPP (HTTP 402) AI Agent Micropayments & Spending-Cap Vault
 
 > Built for **Stellar Hacks: Full Orbit (2026 Year in Review)** on DoraHacks.
 

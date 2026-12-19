@@ -70,5 +70,12 @@ npm run demo:cli
 - Only edit `web/` (plus `DEVLOG.md` and `AGENTS.md`). Needs for other lanes go in `web/LANE_C_NOTES.md`.
 - Deploy: `VITE_API_BASE_URL` is baked in at build time (public, never a secret). Steps for Vercel and Cloudflare Pages are in `web/LANE_C_NOTES.md`.
 - Settings: contract ID, RPC address, network passphrase and API address come only from `VITE_` variables via `web/src/config.ts`; never hardcode them in `web/src`. Add a setting in `web/.env.example`, `config.ts` and `web/LANE_C_NOTES.md`, then run `npm -w web run check:settings`.
-- Product name: change `PRODUCT_NAME` in `web/src/brand.ts` only. Never type the product name in JSX or `index.html` (use `%PRODUCT_NAME%`). Package names, folders, setting names and URLs keep their own names.
+- Product name: change `PRODUCT_NAME` in `web/src/brand.ts` only (currently `StroopGate`). Never type the product name in JSX or `index.html` (use `%PRODUCT_NAME%`). Package names, folders, setting names and URLs keep their own names.
 - Wording: if you add or change UI text that mentions mainnet, audit or auditor, update the "Wording for Glory" list in `web/LANE_C_NOTES.md` in the same change (`web/src/wordingList.test.ts` fails otherwise).
+
+## Lane B (`server/`) Status (2026-12-19, merged via PR #9)
+
+- `isChallengeExpired` and `challengeMemoMatches` are WIRED in `server/src/mpp-middleware.ts` (402 `challenge_expired` / `memo_mismatch`). Verifiers must return the on-chain `memo`; `stellar.ts` only accepts `memo_type === 'text'`.
+- Deploy config is fail-closed: outside `NODE_ENV=development` the server refuses to start without explicit `CORS_ORIGIN` (comma-separated, no `*`) and `MPP_SECRET_KEY`. For local dev set `NODE_ENV=development` in `.env`. `GET /health` exists, the server binds `0.0.0.0`, and `TRUST_PROXY_HOPS` defaults to 1.
+- Render env var names: `NODE_ENV`, `STELLAR_NETWORK`, `STELLAR_HORIZON_URL`, `MPP_SECRET_KEY` (generated), `CORS_ORIGIN` (`sync: false`; placeholder `https://pending-web.invalid` until the web URL is shared), `STELLAR_RECIPIENT_PUBLIC_KEY` and `ORBIT_VAULT_CONTRACT_ID` (`sync: false`). Gateway state is in-memory only.
+- The read-only Mainnet telemetry/auditor stays; only payment settlement is Testnet-only.

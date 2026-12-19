@@ -38,25 +38,78 @@ export interface CreateAppOptions {
   verifier?: MppVerifierFn;
   vaultContractId?: string;
   disableLiveHorizonIntel?: boolean;
+  /** Explicit overrides so callers/tests do not depend on process.env. */
+  corsOrigin?: string;
+  mppSecretKey?: string;
+  nodeEnv?: string;
+  trustProxyHops?: string;
+}
+
+export interface ResolvedCors {
+  allowAny: boolean;
+  origins: string[];
+}
+
+/**
+ * Resolve CORS_ORIGIN (comma-separated). Fail-closed outside explicit development:
+ * missing/empty or wildcard values throw (message never echoes configured values).
+ */
+export function resolveCorsOrigins(raw: string | undefined, nodeEnv: string | undefined): ResolvedCors {
+  const isDev = nodeEnv === 'development';
+  const entries = (raw ?? '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter((o) => o.length > 0);
+
+  if (entries.length === 0) {
+    if (isDev) return { allowAny: false, origins: ['http://localhost:5173'] };
+    throw new Error('CORS_ORIGIN must be set to explicit origin(s) outside development.');
+  }
+  if (entries.includes('*')) {
+    if (isDev) return { allowAny: true, origins: [] };
+    throw new Error('CORS_ORIGIN must not be a wildcard outside development.');
+  }
+  return { allowAny: false, origins: entries };
+}
+
+/**
+ * Number of trusted reverse-proxy hops (Render terminates TLS behind one proxy).
+ * Env TRUST_PROXY_HOPS: non-negative integer; invalid -> 1; '0' disables.
+ */
+export function parseTrustProxyHops(raw: string | undefined): number {
+  const v = (raw ?? '').trim();
+  return /^\d+$/.test(v) ? Number(v) : 1;
 }
 
 export function createOrbitPayApp(options: CreateAppOptions = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // Single proxy hop by default so req.ip (and the rate limiter) is the real client, not Render's proxy.
+  app.set('trust proxy', parseTrustProxyHops(options.trustProxyHops ?? process.env.TRUST_PROXY_HOPS));
+  const nodeEnv = options.nodeEnv ?? process.env.NODE_ENV;
+  const corsConfig = resolveCorsOrigins(options.corsOrigin ?? process.env.CORS_ORIGIN, nodeEnv);
+  const store = new MppGatewayStore(options.mppSecretKey ?? process.env.MPP_SECRET_KEY, nodeEnv);
   app.use(securityHeadersMiddleware);
   app.use(
     cors({
-      origin: process.env.CORS_ORIGIN || '*',
+      origin: corsConfig.allowAny
+        ? '*'
+        : (origin, cb) => {
+            // No Origin header (curl, same-origin, server-to-server) is allowed as before.
+            cb(null, !origin || corsConfig.origins.includes(origin.replace(/\/+$/, '')));
+          },
       exposedHeaders: ['WWW-Authenticate', 'Payment-Receipt'],
     })
   );
+  app.get('/health', (_req: Request, res: Response) => {
+    res.status(200).json({ status: 'ok' });
+  });
   app.use(express.json({ limit: '64kb' }));
 
   const provisionLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
   const apiLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 120 });
   app.use('/api', apiLimiter);
 
-  const store = new MppGatewayStore();
   const agents = new Map<string, ManagedAgent>();
   let recipientPublicKey = options.recipientPublicKey || process.env.STELLAR_RECIPIENT_PUBLIC_KEY || '';
   const vaultContractId =
@@ -587,8 +640,8 @@ if (isDirectRun) {
       console.log(`[OrbitPay] Using configured Merchant Account: ${process.env.STELLAR_RECIPIENT_PUBLIC_KEY}`);
     }
 
-    app.listen(PORT, () => {
-      console.log(`[OrbitPay] Stellar MPP (HTTP 402) Gateway listening on http://localhost:${PORT}`);
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`[OrbitPay] Stellar MPP (HTTP 402) Gateway listening on 0.0.0.0:${PORT}`);
     });
   })().catch((err) => {
     console.error('[OrbitPay] Fatal startup error:', err);

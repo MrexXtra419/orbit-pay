@@ -35,6 +35,8 @@ export interface OnChainVerificationResult {
   amountXlm?: string;
   ledger?: number;
   explorerUrl?: string;
+  /** On-chain Memo.text of the verified transaction (checked against the challenge ID by the middleware). */
+  memo?: string;
 }
 
 export function getTxExplorerUrl(txHash: string): string {
@@ -107,6 +109,14 @@ export async function sendStellarMicropayment(params: {
   };
 }
 
+/** Fail-closed memo check: only an exact `text` memo can bind a payment to a challenge. */
+export function isTextMemoMatch(
+  tx: { memo?: string; memo_type?: string },
+  expectedMemo: string
+): boolean {
+  return tx.memo_type === 'text' && tx.memo === expectedMemo;
+}
+
 export async function verifyStellarPaymentOnChain(params: {
   txHash: string;
   expectedRecipient: string;
@@ -120,7 +130,7 @@ export async function verifyStellarPaymentOnChain(params: {
     }
 
     const expectedMemo = params.expectedMemo.slice(0, 28);
-    if (tx.memo !== expectedMemo) {
+    if (!isTextMemoMatch(tx, expectedMemo)) {
       return {
         valid: false,
         reason: `Transaction memo mismatch: expected "${expectedMemo}", got "${tx.memo ?? ''}".`,
@@ -157,6 +167,7 @@ export async function verifyStellarPaymentOnChain(params: {
       amountXlm: paidAmount.toFixed(7),
       ledger: tx.ledger_attr,
       explorerUrl: getTxExplorerUrl(params.txHash),
+      memo: tx.memo,
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
