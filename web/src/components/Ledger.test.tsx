@@ -4,7 +4,7 @@ import { Ledger } from './Ledger';
 import type { GatewayStatus } from '../types';
 
 const base: GatewayStatus = {
-  name: 'OrbitPay',
+  name: 'Test Gateway',
   network: 'stellar:testnet',
   protocol: 'mpp',
   merchantPublicKey: 'GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2',

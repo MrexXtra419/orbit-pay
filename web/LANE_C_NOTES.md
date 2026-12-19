@@ -20,8 +20,36 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
   **the deployed web URL exactly as the browser shows it** (scheme + host, no path, no trailing slash, e.g.
   `https://<project>.vercel.app` or `https://<project>.pages.dev`). Today it is `*` (any origin).
   Redeploy the API after changing it.
+- **Lane B (text a user can see):** the server's default realm `orbitpay.local` (`server/src/mpp-middleware.ts`) shows up
+  in the Wire Trace tab. Consider a StroopGate-based default.
+- **Glory / whoever owns `.github/`:** CI runs `npm test`, which does not include the web tests. That is how a stale
+  test name reached `main`. Consider adding `npm -w web test` and `npm -w web run check:settings` to the CI workflow.
 - **Server (optional):** `/api/status` already reports `vaultContractId`; keep that field so the web
   settings override stays optional.
+
+- Day 3 start: `git fetch` + GitHub read. No open pull requests. PRs 8 and 9 are merged; `main` was `d7d3e62`.
+
+## Rename sweep (day 3, product name StroopGate)
+Grep used (repo root), count before and after the sweep:
+`grep -rniE 'orbit ?pay' web --exclude-dir=node_modules --exclude-dir=dist --exclude=package-lock.json | wc -l` -> **12 before, 6 after**.
+Same without this notes file and without tests (what a user or deployer can see): **2 before, 0 after**.
+Guard: `web/src/renameSweep.test.tsx` fails if the old name is in `index.html`, the built page, any non-test source,
+`public/`, `.env.example`, or the rendered dashboard (all inspector tabs). Mutation: putting it back in one place goes red.
+
+Changed: the comment in `web/src/config.ts` and `web/.env.example` no longer name the product; test fixtures use
+`Test Gateway`; `web/src/App.test.tsx` follows `PRODUCT_NAME` (it had the old name hardcoded and failed on `main`).
+
+Old matches left in place, with reasons:
+- `web/src/brand.test.tsx` (4 lines): assertions that the old name is absent. They are the guard, so they name it.
+- `web/LANE_C_NOTES.md` (2 lines): history entries.
+- Not matched by the grep but kept on purpose (package/folder/import names, per Glory): `@orbit-pay/web` in
+  `web/package.json`, `@orbit-pay/server` in the SDK snippet (`web/src/components/Inspector.tsx:8`), and
+  `realm="orbit-pay"` in the wire-inspector test fixtures (a sample header).
+
+Questions for Glory (branding-looking names left unchanged):
+1. The SDK tab shows `import ... from '@orbit-pay/server'`, so users read the old package name in the UI. Keep it (package name unchanged on purpose) or add a note?
+2. `web/src/App.tsx:59` sends the agent label `Orbit Autonomous AI Agent` to the API when funding. It is not shown in the UI today. Rename it?
+3. `README.md` still names `@orbit-pay/mpp-core` and `orbit-pay/`; fine if the package and folder names stay.
 
 ## Settings (web/.env.example is the source of truth)
 `web/scripts/checkSettings.mjs` (`npm -w web run check:settings`, also run by a vitest test) fails if this list,
@@ -69,7 +97,7 @@ network passphrase (settings 2 to 4). Without Lane A's values you can still depl
 - Contract ID, RPC address, network passphrase and API address come only from `VITE_` settings
   (`web/src/config.ts`). RPC address and passphrase are listed but unused by the UI today.
 - `VITE_VAULT_CONTRACT_ID`, when set, wins over the ID reported by the API; empty falls back to the API's ID.
-- Product name: `README.md` on `origin/main` still shows OrbitPay, so the name stays OrbitPay. When Glory picks the new name, change `PRODUCT_NAME` in `web/src/brand.ts` (one line). The UI has no footer, so none was added.
+- Product name: StroopGate (Glory renamed it on `main`, `web/src/brand.ts`). To rename again, change `PRODUCT_NAME` in `web/src/brand.ts` (one line). The UI has no footer, so none was added.
 
 ## Wording for Glory
 Every place in `web/` where the UI mentions mainnet, audits or auditors. **Glory's decision (relayed by Musty, day 3) is applied: 1 line changed (entry 4), 15 kept.**

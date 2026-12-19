@@ -6,7 +6,7 @@ function read(value: string | undefined): string {
 }
 
 export const config = {
-  /** Public address of the OrbitPay API gateway. Empty = same origin (Vite dev proxy). */
+  /** Public address of the API gateway. Empty = same origin (Vite dev proxy). */
   apiBaseUrl: read(import.meta.env.VITE_API_BASE_URL).replace(/\/$/, ''),
   /** Soroban AgentVault contract ID. Overrides the ID the gateway reports when set. */
   vaultContractId: read(import.meta.env.VITE_VAULT_CONTRACT_ID),

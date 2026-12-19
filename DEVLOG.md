@@ -9,6 +9,9 @@ Chronological log of major milestones, architectural decisions, and on-chain ver
 ### Shipped
 - **health-check (`musty/lane-c-day-3`):** full Lane C check on `main` at `d7d3e62`. One failure: `web/src/App.test.tsx` still expected the heading "OrbitPay" after the rename to StroopGate (CI runs `npm test`, which does not include the web tests, so it was not caught). Root cause: a hardcoded old name in a web test. Fix: the test now reads `PRODUCT_NAME` from `web/src/brand.ts`, so it follows any future rename.
   - Checks run (after the fix): `npx -w web tsc -b` -> exit 0. `npm run build` -> built OK. `npm -w web test` -> 21 files, 75 tests passed. `npm -w web run check:settings` -> in sync. `npm test` (after build) -> mpp-core 15 passed, server 17 passed. Before the fix: `npm -w web test` -> 20 files passed, 1 failed (74 of 75 tests).
+- **rename-sweep (`musty/lane-c-day-3`):** searched `web/` for the old name (OrbitPay / Orbit Pay / orbitpay). The visible name already came from `PRODUCT_NAME`; the leftovers were two comments (`config.ts`, `.env.example`) and test fixtures, now neutral. `web/src/renameSweep.test.tsx` fails if the old name is in `index.html`, the built page, non-test source, `public/`, `.env.example` or the rendered dashboard. Kept on purpose: package, folder and import names (`@orbit-pay/*`), env var names. Branding-looking names (SDK snippet package name, the agent label, the server realm) are questions for Glory in `web/LANE_C_NOTES.md`.
+  - Grep count (`grep -rniE 'orbit ?pay' web ...`): 12 before, 6 after (4 are the guard assertions in `brand.test.tsx`, 2 are history in the notes).
+  - Checks run: `npm -w web test` -> 22 files, 79 tests passed. `npx -w web tsc -b` -> exit 0. `npm run build` -> built OK. `npm -w web run check:settings` -> in sync.
 - tx hashes: none, UI only.
 
 ## 2026-12-19 — Brand Rename (`StroopGate`) & PR #8 + PR #9 Merged
