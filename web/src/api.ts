@@ -1,4 +1,6 @@
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+import { config } from './config';
+
+export const API_BASE = config.apiBaseUrl;
 
 export function apiUrl(path: string): string {
   return `${API_BASE}${path}`;

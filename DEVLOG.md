@@ -4,6 +4,14 @@ Chronological log of major milestones, architectural decisions, and on-chain ver
 
 ---
 
+## 2026-12-19 — Lane C (`web/`) day 2: settings only, one product name, wording list (Musty)
+
+### Shipped
+- **settings-only (`musty/lane-c-day-2`):** contract ID, Soroban RPC address, network passphrase and API address now come only from `VITE_` settings through `web/src/config.ts`; `web/.env.example` lists all four with fake placeholders, and the deploy steps in `web/LANE_C_NOTES.md` give the setting order, what to get from Lane A and Lane B first, and the `CORS_ORIGIN` value for Lane B. A contract redeploy or a new API address is now a settings change.
+  - Guards: `web/src/noHardcodedSettings.test.ts` fails on any contract ID (56 chars starting with C) or hardcoded API/RPC address in non-test `web/src`; `web/scripts/checkSettings.mjs` (`npm -w web run check:settings`) fails if `.env.example`, `web/src` and the notes name different settings.
+  - Checks run: `npm -w web test` -> 18 files, 66 tests passed. `npm -w web run build` -> built OK. `npm -w web run check:settings` -> in sync. There is no lint script in `web/`, so no lint was run.
+- tx hashes: none, UI only.
+
 ## 2026-12-19 — Lane C (`web/`): test runner, component split, error states, wire inspector, a11y & deploy config (Musty)
 
 ### Shipped

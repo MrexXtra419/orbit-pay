@@ -69,3 +69,4 @@ npm run demo:cli
 - `Inspector.tsx` tabs use the ARIA tabs pattern (ids `inspector-tab-<id>`, panel `inspector-panel`, roving tabindex, arrow keys select). Keep it when adding a tab: add it to the `TABS` array. Banner live regions in `App.tsx` stay mounted even when empty so announcements work.
 - Only edit `web/` (plus `DEVLOG.md` and `AGENTS.md`). Needs for other lanes go in `web/LANE_C_NOTES.md`.
 - Deploy: `VITE_API_BASE_URL` is baked in at build time (public, never a secret). Steps for Vercel and Cloudflare Pages are in `web/LANE_C_NOTES.md`.
+- Settings: contract ID, RPC address, network passphrase and API address come only from `VITE_` variables via `web/src/config.ts`; never hardcode them in `web/src`. Add a setting in `web/.env.example`, `config.ts` and `web/LANE_C_NOTES.md`, then run `npm -w web run check:settings`.
