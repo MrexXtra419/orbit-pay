@@ -36,7 +36,7 @@ npm run demo:cli
 
 | Lane | Owner / Scope | Directory | Notes |
 | --- | --- | --- | --- |
-| **Lane A** | Soroban Smart Contract | `contracts/agent-vault/`, `scripts/` | Protocol 30 (`soroban-sdk v30.1.0`). Deployed Testnet ID: `CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V` |
+| **Lane A** | Soroban Smart Contract | `contracts/agent-vault/`, `scripts/` | Protocol 30 (`soroban-sdk v30.1.0`). Deployed Hardened Testnet ID: `CAJONEJXXVE64YQCIHJNLYIGIDPGH6OSR4DKGHM4W6IOMYM5OYA5NJMB` |
 | **Lane B** | Protocol & API Gateway | `packages/mpp-core/`, `server/` | Express HTTP 402 gateway, HMAC challenge auth, Horizon Testnet verifier, live Mainnet telemetry & account auditor |
 | **Lane C** | Web Dashboard & UX | `web/` | React 19 + Vite UI, live wire inspector, SDK snippets, responsive layout |
 

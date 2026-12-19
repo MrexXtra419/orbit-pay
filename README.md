@@ -92,9 +92,9 @@ orbit-pay/
 
 Verified live on **Stellar Testnet (`stellar:testnet`)** & **Protocol 30 (`soroban-sdk v30.1.0`)**:
 
-* **Deployed Soroban `AgentVault` Contract ID:** [`CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V`](https://stellar.expert/explorer/testnet/contract/CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V) ([Inspect in Stellar Lab](https://lab.stellar.org/r/testnet/contract/CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V))
-  * **WASM Upload Tx:** [`63688e50a5bbab3968f6e60c225df03b2c3cff2296d0dd4a4bf6a6b107ee8675`](https://stellar.expert/explorer/testnet/tx/63688e50a5bbab3968f6e60c225df03b2c3cff2296d0dd4a4bf6a6b107ee8675) (`6,282 bytes` optimized)
-  * **Contract Deploy Tx:** [`de41703bf72fc2a65b29623341f63a8098e21f0188a151ffdc2121c2abc3bed4`](https://stellar.expert/explorer/testnet/tx/de41703bf72fc2a65b29623341f63a8098e21f0188a151ffdc2121c2abc3bed4)
+* **Deployed Soroban `AgentVault` Contract ID (Hardened v2, 10/10 Rust tests):** [`CAJONEJXXVE64YQCIHJNLYIGIDPGH6OSR4DKGHM4W6IOMYM5OYA5NJMB`](https://stellar.expert/explorer/testnet/contract/CAJONEJXXVE64YQCIHJNLYIGIDPGH6OSR4DKGHM4W6IOMYM5OYA5NJMB) ([Inspect in Stellar Lab](https://lab.stellar.org/r/testnet/contract/CAJONEJXXVE64YQCIHJNLYIGIDPGH6OSR4DKGHM4W6IOMYM5OYA5NJMB))
+  * **WASM Upload Tx:** [`d05b2c94314a6d5172c6a33135ee183f082d6242fa8135459f995f8a9fa720b3`](https://stellar.expert/explorer/testnet/tx/d05b2c94314a6d5172c6a33135ee183f082d6242fa8135459f995f8a9fa720b3) (`6,529 bytes` optimized)
+  * **Contract Deploy Tx:** [`aee1d82e6d0b46bad8ca7e8879017b419348204b74db6d99c493c6747a96ccc4`](https://stellar.expert/explorer/testnet/tx/aee1d82e6d0b46bad8ca7e8879017b419348204b74db6d99c493c6747a96ccc4)
 * **Merchant Testnet Account:** [`GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2`](https://stellar.expert/explorer/testnet/account/GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2)
 * **Verified MPP `charge` Settlement (`0.25 XLM`, Ledger `#6333251`, Memo: `mpp_08b78ab130bb01be`):**
   * [`c4c0dc1a83f49510d29e847aa9c9a124b8d9343054668fe0b09596d0aabe491f`](https://stellar.expert/explorer/testnet/tx/c4c0dc1a83f49510d29e847aa9c9a124b8d9343054668fe0b09596d0aabe491f)

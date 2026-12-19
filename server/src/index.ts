@@ -62,7 +62,7 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
   const vaultContractId =
     options.vaultContractId ||
     process.env.ORBIT_VAULT_CONTRACT_ID ||
-    'CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V';
+    'CAJONEJXXVE64YQCIHJNLYIGIDPGH6OSR4DKGHM4W6IOMYM5OYA5NJMB';
 
   const getRecipient = () => {
     if (!recipientPublicKey) {
