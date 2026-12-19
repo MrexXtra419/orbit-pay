@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-react';
-import { apiUrl } from './api';
+import { requestJson } from './api';
 import { shortKey } from './format';
 import { EndpointsCard } from './components/EndpointsCard';
 import type { AuditNetwork, StreamChunk } from './components/EndpointsCard';
@@ -25,15 +25,17 @@ export function App() {
   const [lastRun, setLastRun] = useState<RunResult | null>(null);
   const [streamChunks, setStreamChunks] = useState<StreamChunk[]>([]);
 
+  const [pollFailures, setPollFailures] = useState(0);
+
   const fetchGatewayStatus = useCallback(async () => {
     try {
-      const res = await fetch(apiUrl('/api/status'));
-      if (res.ok) {
-        const data = (await res.json()) as GatewayStatus;
-        setGateway(data);
-      }
+      const { res, data } = await requestJson<GatewayStatus>('/api/status');
+      if (!res.ok) throw new Error(`Status poll failed (HTTP ${res.status})`);
+      setGateway(data);
+      setPollFailures(0);
     } catch {
-      // Server may still be booting
+      // Keep the last known gateway data; surface the failure via the offline notice.
+      setPollFailures((n) => n + 1);
     }
   }, []);
 
@@ -47,7 +49,7 @@ export function App() {
     setBusy('provision');
     setBanner(null);
     try {
-      const res = await fetch(apiUrl('/api/agent/provision'), {
+      const { res, data } = await requestJson<any>('/api/agent/provision', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -56,7 +58,6 @@ export function App() {
           maxSessionBudgetXlm: Number.parseFloat(maxBudgetInput) || 2.0,
         }),
       });
-      const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to provision Testnet agent');
 
       setAgent(data as AgentState);
@@ -78,7 +79,7 @@ export function App() {
     setBusy('policy');
     setBanner(null);
     try {
-      const res = await fetch(apiUrl(`/api/agent/${agent.publicKey}/policy`), {
+      const { res, data } = await requestJson<any>(`/api/agent/${agent.publicKey}/policy`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -87,7 +88,6 @@ export function App() {
           ...overrides,
         }),
       });
-      const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Policy update failed');
       setAgent((prev) => (prev ? { ...prev, policy: data.policy } : prev));
       setBanner({
@@ -114,12 +114,11 @@ export function App() {
     setBusy(endpoint);
     setBanner(null);
     try {
-      const res = await fetch(apiUrl(`/api/agent/${agent.publicKey}/run`), {
+      const { res, data: result } = await requestJson<RunResult>(`/api/agent/${agent.publicKey}/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ endpoint, payload }),
       });
-      const result = (await res.json()) as RunResult;
       setLastRun(result);
       setActiveTab(result.status === 'policy_blocked' ? 'wire' : 'data');
 
@@ -162,10 +161,9 @@ export function App() {
     setBusy('replay');
     setBanner(null);
     try {
-      const res = await fetch(apiUrl(`/api/agent/${agent.publicKey}/replay-test`), {
+      const { res, data } = await requestJson<any>(`/api/agent/${agent.publicKey}/replay-test`, {
         method: 'POST',
       });
-      const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Replay test failed');
       setLastRun({
         status: data.status,
@@ -194,7 +192,7 @@ export function App() {
 
     try {
       for (let i = 1; i <= 3; i += 1) {
-        const res = await fetch(apiUrl(`/api/agent/${agent.publicKey}/run`), {
+        const { res, data: result } = await requestJson<RunResult>(`/api/agent/${agent.publicKey}/run`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -202,7 +200,6 @@ export function App() {
             payload: { chunkIndex: i },
           }),
         });
-        const result = (await res.json()) as RunResult;
         setLastRun(result);
 
         if (result.policy) {
@@ -272,6 +269,8 @@ export function App() {
               <a href={gateway.merchantExplorerUrl} target="_blank" rel="noreferrer" className="mono">
                 {shortKey(gateway.merchantPublicKey)} <ExternalLink size={11} />
               </a>
+            ) : pollFailures > 0 ? (
+              <strong className="pill-offline">Offline</strong>
             ) : (
               <strong>Booting...</strong>
             )}
@@ -310,6 +309,12 @@ export function App() {
           <Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor
         </span>
       </div>
+
+      {pollFailures > 0 && (
+        <div className="banner offline" role="status">
+          API server offline — retrying…
+        </div>
+      )}
 
       {banner && <div className={`banner ${banner.kind}`}>{banner.text}</div>}
 

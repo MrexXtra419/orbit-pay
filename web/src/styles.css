@@ -587,3 +587,13 @@ th {
   background: rgba(34, 197, 94, 0.1);
   color: #bbf7d0;
 }
+
+.banner.offline {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+}
+
+.pill-offline {
+  color: #fbbf24;
+}
