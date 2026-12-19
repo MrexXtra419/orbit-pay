@@ -66,3 +66,65 @@ network passphrase (settings 2 to 4). Without Lane A's values you can still depl
   (`web/src/config.ts`). RPC address and passphrase are listed but unused by the UI today.
 - `VITE_VAULT_CONTRACT_ID`, when set, wins over the ID reported by the API; empty falls back to the API's ID.
 - Product name: `README.md` on `origin/main` still shows OrbitPay, so the name stays OrbitPay. When Glory picks the new name, change `PRODUCT_NAME` in `web/src/brand.ts` (one line). The UI has no footer, so none was added.
+
+## Wording for Glory
+Every place in `web/` where the UI mentions mainnet, audits or auditors. **No wording was changed.**
+Glory's decision is not in `DEVLOG.md` or `AGENTS.md` on `main` as UI wording. The closest rule is
+`AGENTS.md` invariant 1: payments are Testnet-only, and read-only Horizon telemetry and the On-Chain Account
+Auditor "may read Mainnet or Testnet safely". Two options are given per place: keep the claim, or say Testnet only.
+Pick one for the whole list and Musty applies it (a one-commit change). If Testnet only wins, the API (Lane B)
+must also stop offering Mainnet reads (`stellar:pubnet` value in `web/src/components/EndpointsCard.tsx`).
+
+How the list is counted (and tested by `web/src/wordingList.test.ts`): lines in non-test `web/src/**/*.ts(x)` and
+`web/index.html` that contain the whole word mainnet, audit, audits, auditor or auditing outside identifiers
+(not preceded by `.`, `-`, `/` or a letter, not followed by `?`, `-`, `/`, a letter or `.word`).
+Code identifiers (`auditTarget`, `lastRun.data.audit`, the `stellar:pubnet` value) are not UI text and are not listed.
+
+1. `web/src/components/Inspector.tsx:91` · text: `Run any paid endpoint above to inspect live Stellar Mainnet telemetry, SDEX`
+   - Keep the claim: unchanged, or add 'read-only': '...inspect live Stellar Mainnet telemetry (read-only), SDEX'
+   - Say Testnet only: Run any paid endpoint above to inspect live Stellar Testnet telemetry, SDEX (the API would also have to read Testnet)
+2. `web/src/components/Inspector.tsx:92` · text: `orderbook depth, or a real on-chain account security audit.`
+   - Keep the claim: unchanged
+   - Say Testnet only: ...or a real Testnet account security audit.
+3. `web/src/components/Inspector.tsx:144` · text: `<div className="label">Mainnet Ledger</div>`
+   - Keep the claim: unchanged, or 'Mainnet Ledger (read-only)'
+   - Say Testnet only: Testnet Ledger (only if the API's market brief reads Testnet)
+4. `web/src/components/EndpointsCard.tsx:41` · text: `<Activity size={17} /> 3. Metered Stellar APIs (Live Mainnet &amp; Testnet Data)`
+   - Keep the claim: unchanged, or '3. Metered Stellar APIs (Read-only Mainnet Data, Testnet Payments)'
+   - Say Testnet only: 3. Metered Stellar APIs (Testnet Only)
+5. `web/src/components/EndpointsCard.tsx:55` · text: `Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX`
+   - Keep the claim: unchanged, or 'Reads live Mainnet Horizon ledger throughput (read-only), ...'
+   - Say Testnet only: Pulls live Testnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX
+6. `web/src/components/EndpointsCard.tsx:66` · text: `{ prompt: 'Live Stellar Mainnet throughput & XLM/USDC liquidity' },`
+   - Keep the claim: unchanged (text sent to the API as the prompt)
+   - Say Testnet only: Live Stellar Testnet throughput & XLM/USDC liquidity
+7. `web/src/components/EndpointsCard.tsx:100` · text: `<span className="badge warn">cap test / auditor</span>`
+   - Keep the claim: unchanged
+   - Say Testnet only: cap test / Testnet auditor
+8. `web/src/components/EndpointsCard.tsx:103` · text: `<h3 style={{ marginTop: 8 }}>On-Chain Account Auditor</h3>`
+   - Keep the claim: unchanged
+   - Say Testnet only: Testnet Account Auditor
+9. `web/src/components/EndpointsCard.tsx:105` · text: `Audits any Stellar <span className="mono">G...</span> address (signers, thresholds,`
+   - Keep the claim: unchanged
+   - Say Testnet only: Audits any Stellar Testnet G... address (signers, thresholds,
+10. `web/src/components/EndpointsCard.tsx:110` · text: `aria-label="Stellar address to audit"`
+   - Keep the claim: unchanged
+   - Say Testnet only: Stellar Testnet address to audit
+11. `web/src/components/EndpointsCard.tsx:124` · text: `<option value="stellar:testnet">Audit on Testnet</option>`
+   - Keep the claim: unchanged
+   - Say Testnet only: Audit on Testnet (unchanged)
+12. `web/src/components/EndpointsCard.tsx:125` · text: `<option value="stellar:pubnet">Audit on Mainnet</option>`
+   - Keep the claim: unchanged, or 'Audit on Mainnet (read-only)'
+   - Say Testnet only: remove the option (and the pubnet value in the same file)
+13. `web/src/components/EndpointsCard.tsx:137` · text: `'On-Chain Account Auditor'`
+   - Keep the claim: unchanged
+   - Say Testnet only: Testnet Account Auditor
+14. `web/src/components/EndpointsCard.tsx:142` · text: `{busy === '/api/ai/deep-audit' ? 'Auditing...' : 'Run Audit / Test Cap'}`
+   - Keep the claim: unchanged
+   - Say Testnet only: unchanged (generic verb)
+15. `web/src/App.tsx:312` · text: `<Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor`
+   - Keep the claim: unchanged, or 'Live Mainnet Telemetry (read-only) & On-Chain Account Auditor'
+   - Say Testnet only: Live Testnet Telemetry & Testnet Account Auditor
+16. `web/index.html:8` · text: `content="%PRODUCT_NAME%: Stellar MPP (HTTP 402) micropayments for AI agents, with a live wire inspector, spending-cap policy guard and on-chain account auditor."`
+   - Keep the claim: unchanged
+   - Say Testnet only: ...and Testnet account auditor.

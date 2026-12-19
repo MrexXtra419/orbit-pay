@@ -71,3 +71,4 @@ npm run demo:cli
 - Deploy: `VITE_API_BASE_URL` is baked in at build time (public, never a secret). Steps for Vercel and Cloudflare Pages are in `web/LANE_C_NOTES.md`.
 - Settings: contract ID, RPC address, network passphrase and API address come only from `VITE_` variables via `web/src/config.ts`; never hardcode them in `web/src`. Add a setting in `web/.env.example`, `config.ts` and `web/LANE_C_NOTES.md`, then run `npm -w web run check:settings`.
 - Product name: change `PRODUCT_NAME` in `web/src/brand.ts` only. Never type the product name in JSX or `index.html` (use `%PRODUCT_NAME%`). Package names, folders, setting names and URLs keep their own names.
+- Wording: if you add or change UI text that mentions mainnet, audit or auditor, update the "Wording for Glory" list in `web/LANE_C_NOTES.md` in the same change (`web/src/wordingList.test.ts` fails otherwise).
