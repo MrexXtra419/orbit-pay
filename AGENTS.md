@@ -58,4 +58,5 @@ npm run demo:cli
 - Run web checks from the repo root: `npm -w web test` (vitest + testing-library) and `npm -w web run build`.
 - Tests mock `fetch` with `vi.stubGlobal`. Never call the live API or Stellar from tests or screenshots.
 - `web/src/` layout: `App.tsx` (state + handlers), `types.ts`, `api.ts`, `format.ts`, `components/` (WalletCard, PolicyCard, EndpointsCard, Inspector, Ledger), each with a `*.test.tsx`.
+- API calls in `App.tsx` go through `requestJson` / `readJson` (`web/src/api.ts`); never call `res.json()` directly. Failed `/api/status` polls drive the "API server offline — retrying…" notice (`pollFailures` state). Test it with `vi.useFakeTimers` and a mocked `fetch`.
 - Only edit `web/` (plus `DEVLOG.md` and `AGENTS.md`). Needs for other lanes go in `web/LANE_C_NOTES.md`.

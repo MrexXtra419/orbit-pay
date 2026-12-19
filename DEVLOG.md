@@ -12,6 +12,8 @@ Chronological log of major milestones, architectural decisions, and on-chain ver
 - **`musty/web-split-components`:** split `web/src/App.tsx` (977 -> 348 lines) into `types.ts`, `api.ts`, `format.ts` and `components/` (WalletCard, PolicyCard, EndpointsCard, Inspector, Ledger). State and handlers stay in `App.tsx`. One render test file per component. No behavior change.
   - Checks run: `npm -w web test` -> 6 files, 23 tests passed. `npm -w web run build` -> built OK.
   - Independent check: DOM output of base vs branch identical at 4 steps (load, fund, paid call, wire tab) with the API mocked.
+- **`musty/web-error-states`:** added `readJson` and `requestJson` in `web/src/api.ts` so non-JSON or empty responses (for example an HTTP 502 HTML page) show "Server returned an unreadable response (HTTP 502)" in the banner, and network failures show a friendly message. `App.tsx` uses them for every API call. The 8000 ms `/api/status` poll now counts failures: a separate "API server offline — retrying…" notice (`.banner.offline`) appears and clears on the next successful poll, last known gateway data stays on screen, and the Merchant pill shows "Offline" instead of "Booting..." once a poll has failed. New tests: `api.test.ts`, `App.error.test.tsx`. Mainnet and payment behavior untouched.
+  - Checks run: `npm -w web test` -> 8 files, 32 tests passed. `npm -w web run build` -> built OK.
 - tx hashes: none, UI only.
 
 ---
