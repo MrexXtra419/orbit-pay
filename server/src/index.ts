@@ -4,6 +4,7 @@ import cors from 'cors';
 import {
   evaluateSpendingPolicy,
   formatAuthorizationHeader,
+  parseAuthorizationHeader,
   parsePaymentReceiptHeader,
   parseWwwAuthenticate,
   type AgentSpendingPolicy,
@@ -383,6 +384,7 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
           status: `POST ${agent.lastSettledEndpoint}`,
           detail: {
             authorizationHeader: agent.lastSettledAuthHeader,
+            decodedCredential: parseAuthorizationHeader(agent.lastSettledAuthHeader),
           },
         },
         {
@@ -435,6 +437,7 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
         detail: {
           endpoint,
           wwwAuthenticate: wwwAuthHeader,
+          decodedChallenge: challenge,
           challengeId: challenge?.id,
           amountXlm: challenge?.request.amount,
           intent: challenge?.intent,
@@ -521,7 +524,9 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
         status: paidRes.status,
         detail: {
           authorizationHeader: authHeader,
+          decodedCredential: parseAuthorizationHeader(authHeader),
           paymentReceiptHeader: receiptHeader,
+          decodedReceipt: receipt,
           verifiedOnChain: paidRes.ok,
         },
       });
