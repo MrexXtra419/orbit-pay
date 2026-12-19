@@ -316,7 +316,12 @@ export function App() {
         </div>
       )}
 
-      {banner && <div className={`banner ${banner.kind}`}>{banner.text}</div>}
+      <div role="status" aria-live="polite">
+        {banner?.kind === 'success' && <div className="banner success">{banner.text}</div>}
+      </div>
+      <div role="alert">
+        {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
+      </div>
 
       <div className="grid-main">
         <div className="stack">

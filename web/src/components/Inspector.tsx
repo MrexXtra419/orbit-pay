@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { Activity, Check, Code2, Copy, Terminal } from 'lucide-react';
 import type { RunResult } from '../types';
 import { WireTrace } from './WireTrace';
@@ -22,6 +22,12 @@ app.post('/api/v1/inference', createMppMiddleware({
 
 export type InspectorTab = 'data' | 'wire' | 'sdk';
 
+const TABS: { id: InspectorTab; label: string; Icon: typeof Activity }[] = [
+  { id: 'data', label: 'Live API Output', Icon: Activity },
+  { id: 'wire', label: 'HTTP 402 Wire Trace', Icon: Terminal },
+  { id: 'sdk', label: '3-Line Developer SDK', Icon: Code2 },
+];
+
 interface InspectorProps {
   lastRun: RunResult | null;
   activeTab: InspectorTab;
@@ -37,38 +43,46 @@ export function Inspector({ lastRun, activeTab, onTabChange }: InspectorProps) {
     setTimeout(() => setCopiedSdk(false), 1800);
   }
 
+  function handleTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, id: InspectorTab) {
+    const i = TABS.findIndex((t) => t.id === id);
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (i + 1) % TABS.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TABS.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    const target = TABS[next].id;
+    onTabChange(target);
+    document.getElementById(`inspector-tab-${target}`)?.focus();
+  }
+
   return (
     <section className="card">
-      <div className="tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'data'}
-          className={`tab-btn ${activeTab === 'data' ? 'active' : ''}`}
-          onClick={() => onTabChange('data')}
-        >
-          <Activity size={14} /> Live API Output
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'wire'}
-          className={`tab-btn ${activeTab === 'wire' ? 'active' : ''}`}
-          onClick={() => onTabChange('wire')}
-        >
-          <Terminal size={14} /> HTTP 402 Wire Trace
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'sdk'}
-          className={`tab-btn ${activeTab === 'sdk' ? 'active' : ''}`}
-          onClick={() => onTabChange('sdk')}
-        >
-          <Code2 size={14} /> 3-Line Developer SDK
-        </button>
+      <div className="tabs" role="tablist" aria-label="Inspector views">
+        {TABS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`inspector-tab-${id}`}
+            aria-controls="inspector-panel"
+            aria-selected={activeTab === id}
+            tabIndex={activeTab === id ? 0 : -1}
+            className={`tab-btn ${activeTab === id ? 'active' : ''}`}
+            onClick={() => onTabChange(id)}
+            onKeyDown={(e) => handleTabKeyDown(e, id)}
+          >
+            <Icon size={14} /> {label}
+          </button>
+        ))}
       </div>
 
+      <div
+        role="tabpanel"
+        id="inspector-panel"
+        aria-labelledby={`inspector-tab-${activeTab}`}
+      >
       {activeTab === 'data' && (
         <div>
           {!lastRun?.data ? (
@@ -195,6 +209,7 @@ export function Inspector({ lastRun, activeTab, onTabChange }: InspectorProps) {
           <pre className="code-block">{SDK_SNIPPET}</pre>
         </div>
       )}
+      </div>
     </section>
   );
 }
