@@ -51,3 +51,11 @@ npm run demo:cli
 2. **Never expose secret keys:** Agent `secretKey` values stay strictly inside server memory; never serialize them into HTTP responses, logs, or commits.
 3. **HMAC-bound challenges + Replay Lock:** Every 402 challenge ID (`mpp_<12hex><8hmac>`) is verified with `timingSafeEqual` and locked single-use by both `challengeId` and `txHash` (`HTTP 409 Conflict` on replay).
 4. **CORS headers:** Always expose `WWW-Authenticate` and `Payment-Receipt` via `Access-Control-Expose-Headers`.
+
+---
+
+## Lane A Status (2026-12-19, branch `claude/nifty-mendel-mohv8q`, uncommitted)
+
+- **`@orbit-pay/mpp-core`:** hardened and fail-closed. Existing exports and signatures are unchanged, so `server/` still compiles and passes its tests. New additive exports: `isChallengeExpired`, `challengeMemoMatches`, `MAX_STROOPS`, `MAX_MEMO_TEXT_BYTES`, and policy code `INVALID_POLICY`. Parsers return `null` instead of throwing. `xlmToStroops` rejects float drift, scientific notation and sub-stroop precision, so pass decimal strings or numbers rounded with `toFixed(7)`. Expiry is not checked at parse time; call `isChallengeExpired`.
+- **`AgentVaultContract` (source):** `NotOwner = 7` and `NonceOverflow = 8` added, owner-only policy updates that preserve `spent`, persistent `ChallengeUsed` with TTL extension. `cargo test` has 10 tests. **The deployed Testnet contract `CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V` is still the pre-fix bytecode.** Do not redeploy without team approval.
+- **Gotchas:** `cargo test` regenerates `contracts/agent-vault/test_snapshots/`. `scripts/deploy-contract.ps1` was only statically audited (no `pwsh` or `stellar` here). Persistent contract entries incur rent and can be archived. This session branch differs from the `feat/...` convention above.
