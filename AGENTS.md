@@ -54,8 +54,18 @@ npm run demo:cli
 
 ---
 
-## Lane A Status (2026-12-19, branch `claude/nifty-mendel-mohv8q`, uncommitted)
+## Lane A Status (2026-12-19, merged via PR #7 & redeployed)
 
 - **`@orbit-pay/mpp-core`:** hardened and fail-closed. Existing exports and signatures are unchanged, so `server/` still compiles and passes its tests. New additive exports: `isChallengeExpired`, `challengeMemoMatches`, `MAX_STROOPS`, `MAX_MEMO_TEXT_BYTES`, and policy code `INVALID_POLICY`. Parsers return `null` instead of throwing. `xlmToStroops` rejects float drift, scientific notation and sub-stroop precision, so pass decimal strings or numbers rounded with `toFixed(7)`. Expiry is not checked at parse time; call `isChallengeExpired`.
-- **`AgentVaultContract` (source):** `NotOwner = 7` and `NonceOverflow = 8` added, owner-only policy updates that preserve `spent`, persistent `ChallengeUsed` with TTL extension. `cargo test` has 10 tests. **The deployed Testnet contract `CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V` is still the pre-fix bytecode.** Do not redeploy without team approval.
-- **Gotchas:** `cargo test` regenerates `contracts/agent-vault/test_snapshots/`. `scripts/deploy-contract.ps1` was only statically audited (no `pwsh` or `stellar` here). Persistent contract entries incur rent and can be archived. This session branch differs from the `feat/...` convention above.
+- **`AgentVaultContract`:** `NotOwner = 7` and `NonceOverflow = 8` added, owner-only policy updates that preserve `spent`, persistent `ChallengeUsed` with TTL extension. `cargo test` has 10 tests. **Redeployed live on Stellar Testnet as `CAJONEJXXVE64YQCIHJNLYIGIDPGH6OSR4DKGHM4W6IOMYM5OYA5NJMB`.**
+- **Gotchas:** `cargo test` regenerates `contracts/agent-vault/test_snapshots/`. Persistent contract entries incur rent and can be archived.
+
+## Lane C (`web/`) Agent Notes
+- Run web checks from the repo root: `npm -w web test` (vitest + testing-library) and `npm -w web run build`.
+- Tests mock `fetch` with `vi.stubGlobal`. Never call the live API or Stellar from tests or screenshots.
+- `web/src/` layout: `App.tsx` (state + handlers), `types.ts`, `api.ts`, `format.ts`, `components/` (WalletCard, PolicyCard, EndpointsCard, Inspector, Ledger), each with a `*.test.tsx`.
+- API calls in `App.tsx` go through `requestJson` / `readJson` (`web/src/api.ts`); never call `res.json()` directly. Failed `/api/status` polls drive the "API server offline — retrying…" notice (`pollFailures` state). Test it with `vi.useFakeTimers` and a mocked `fetch`.
+- `web/src/wire.ts` holds pure header decoders (base64url, `WWW-Authenticate`, `Authorization`, `Payment-Receipt`); they never throw (return `null`) and must not import `@orbit-pay/mpp-core`. `components/WireTrace.tsx` prefers the server's `decodedChallenge` / `decodedCredential` / `decodedReceipt` and falls back to decoding the raw header.
+- `Inspector.tsx` tabs use the ARIA tabs pattern (ids `inspector-tab-<id>`, panel `inspector-panel`, roving tabindex, arrow keys select). Keep it when adding a tab: add it to the `TABS` array. Banner live regions in `App.tsx` stay mounted even when empty so announcements work.
+- Only edit `web/` (plus `DEVLOG.md` and `AGENTS.md`). Needs for other lanes go in `web/LANE_C_NOTES.md`.
+- Deploy: `VITE_API_BASE_URL` is baked in at build time (public, never a secret). Steps for Vercel and Cloudflare Pages are in `web/LANE_C_NOTES.md`.

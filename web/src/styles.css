@@ -587,3 +587,181 @@ th {
   background: rgba(34, 197, 94, 0.1);
   color: #bbf7d0;
 }
+
+.banner.offline {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+}
+
+.pill-offline {
+  color: #fbbf24;
+}
+
+/* Wire inspector */
+.wire-controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.trace-step-head.wire-toggle {
+  width: 100%;
+  margin-bottom: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.wire-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge.status-ok {
+  color: var(--success);
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.1);
+}
+
+.badge.status-402 {
+  color: var(--warning);
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.badge.status-error {
+  color: var(--danger);
+  border-color: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.badge.status-neutral {
+  color: var(--accent);
+}
+
+.wire-panel {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wire-section-title {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.wire-subhead {
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.wire-group {
+  margin-bottom: 8px;
+}
+
+.wire-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.wire-header-name {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--accent);
+}
+
+.wire-copy {
+  padding: 3px 8px;
+  font-size: 0.7rem;
+  gap: 4px;
+}
+
+.wire-panel .trace-json {
+  border: 1px solid var(--border);
+  padding: 8px;
+  background: #0b1220;
+}
+
+.wire-raw-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+/* Keyboard focus (a11y): visible ring on every interactive control */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[role="tab"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.field input:focus-visible,
+.field select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Mobile (375px): let grid/flex children shrink and wrap long unbroken values */
+.grid-main > *,
+.stack,
+.card,
+.endpoint-card,
+.field {
+  min-width: 0;
+}
+
+.stream-box,
+.stream-line,
+.finding-row,
+.metric-box .value,
+.banner {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .app-shell {
+    padding: 16px 12px 48px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .field input,
+  .field select {
+    max-width: 100%;
+  }
+}
