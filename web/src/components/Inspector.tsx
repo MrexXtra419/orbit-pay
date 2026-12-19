@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Activity, Check, Code2, Copy, Terminal } from 'lucide-react';
 import type { RunResult } from '../types';
+import { WireTrace } from './WireTrace';
 
 export const SDK_SNIPPET = `import express from 'express';
 import { createMppMiddleware, MppGatewayStore } from '@orbit-pay/server';
@@ -167,17 +168,7 @@ export function Inspector({ lastRun, activeTab, onTabChange }: InspectorProps) {
               headers.
             </p>
           ) : (
-            <div className="trace-list">
-              {lastRun.wireTrace.map((item) => (
-                <div key={item.step} className="trace-step">
-                  <div className="trace-step-head">
-                    <span>{item.step}</span>
-                    <span className="badge">{String(item.status)}</span>
-                  </div>
-                  <pre className="trace-json">{JSON.stringify(item.detail, null, 2)}</pre>
-                </div>
-              ))}
-            </div>
+            <WireTrace steps={lastRun.wireTrace} />
           )}
         </div>
       )}

@@ -98,7 +98,9 @@ it('copies raw headers and decoded JSON to the clipboard and shows Copied', asyn
   expect(spy).toHaveBeenCalledWith(wwwAuthenticate);
   expect(within(btn).getByText('Copied')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Copy decoded challenge' }));
-  expect(spy).toHaveBeenLastCalledWith(JSON.stringify({ params: { id: ID, realm: 'orbit-pay', method: 'stellar', intent: 'charge', request: b64url(JSON.stringify(request)) }, request }, null, 2));
+  expect(spy).toHaveBeenLastCalledWith(
+    JSON.stringify({ id: ID, realm: 'orbit-pay', method: 'stellar', intent: 'charge', request }, null, 2)
+  );
 });
 
 it('colors the status badge by HTTP status', () => {
