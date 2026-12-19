@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: orbitpay-mpp-gateway
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm --workspace=packages/mpp-core run build && npm --workspace=server run build
+    startCommand: npm --workspace=server run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STELLAR_NETWORK
+        value: stellar:testnet
+      - key: STELLAR_HORIZON_URL
+        value: https://horizon-testnet.stellar.org
+      - key: MPP_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: "*"

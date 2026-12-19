@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import {
   formatPaymentReceiptHeader,
@@ -9,6 +8,7 @@ import {
   type MppIntent,
   type MppReceipt,
 } from '@orbit-pay/mpp-core';
+import { createSignedChallengeId, verifySignedChallengeId } from './security.js';
 import { verifyStellarPaymentOnChain, type OnChainVerificationResult } from './stellar.js';
 
 export interface StoredChallenge {
@@ -30,6 +30,15 @@ export class MppGatewayStore {
   public readonly challenges = new Map<string, StoredChallenge>();
   public readonly usedTxHashes = new Set<string>();
   public readonly receipts: MppReceipt[] = [];
+  private readonly hmacSecret: string;
+
+  constructor(hmacSecret = process.env.MPP_SECRET_KEY || 'orbitpay-ephemeral-hmac-secret') {
+    this.hmacSecret = hmacSecret;
+  }
+
+  public isValidSignedId(id: string): boolean {
+    return verifySignedChallengeId(id, this.hmacSecret);
+  }
 
   public createChallenge(params: {
     amountXlm: number;
@@ -40,7 +49,7 @@ export class MppGatewayStore {
     realm: string;
     vaultContractId?: string;
   }): MppChallenge {
-    const id = `mpp_${crypto.randomBytes(8).toString('hex')}`;
+    const id = createSignedChallengeId(this.hmacSecret);
     const amountStr = params.amountXlm.toFixed(7);
     const challenge: MppChallenge = {
       id,
@@ -93,7 +102,7 @@ export function createMppMiddleware(options: {
     const authHeader = req.header('Authorization');
     const credential = parseAuthorizationHeader(authHeader);
 
-    // Step 1: No payment credential -> emit standard HTTP 402 + WWW-Authenticate: Payment
+    // Step 1: No payment credential -> emit standard HTTP 402 + HMAC-bound WWW-Authenticate: Payment
     if (!credential) {
       const challenge = options.store.createChallenge({
         amountXlm: options.amountXlm,
@@ -117,7 +126,16 @@ export function createMppMiddleware(options: {
       return;
     }
 
-    // Step 2: Validate challenge existence, expiry, and replay protection
+    // Step 2: Cryptographic HMAC check on challenge ID (blocks forged IDs)
+    if (!options.store.isValidSignedId(credential.challengeId)) {
+      res.status(402).json({
+        error: 'invalid_challenge_signature',
+        message: 'MPP challenge ID failed HMAC authenticity verification.',
+      });
+      return;
+    }
+
+    // Step 3: Validate challenge existence, expiry, and replay protection
     const stored = options.store.challenges.get(credential.challengeId);
     if (!stored) {
       res.status(402).json({
@@ -130,7 +148,9 @@ export function createMppMiddleware(options: {
     if (stored.settled || options.store.usedTxHashes.has(credential.txHash)) {
       res.status(409).json({
         error: 'replay_detected',
-        message: 'Challenge or Stellar transaction hash has already been settled.',
+        message: 'Replay attack blocked: challenge ID or Stellar transaction hash was already settled.',
+        challengeId: credential.challengeId,
+        txHash: credential.txHash,
       });
       return;
     }
@@ -144,7 +164,7 @@ export function createMppMiddleware(options: {
       return;
     }
 
-    // Step 3: Independently verify payment on Stellar Testnet
+    // Step 4: Independently verify payment on Stellar Testnet Horizon
     const verification = await verifyFn({
       txHash: credential.txHash,
       expectedRecipient: stored.challenge.request.recipient,
@@ -160,7 +180,7 @@ export function createMppMiddleware(options: {
       return;
     }
 
-    // Step 4: Mark settled & attach Payment-Receipt header
+    // Step 5: Mark settled & attach Payment-Receipt header
     stored.settled = true;
     options.store.usedTxHashes.add(credential.txHash);
 
@@ -175,7 +195,8 @@ export function createMppMiddleware(options: {
       network: 'stellar:testnet',
       ledger: verification.ledger,
       settledAt: new Date().toISOString(),
-      explorerUrl: verification.explorerUrl || `https://stellar.expert/explorer/testnet/tx/${credential.txHash}`,
+      explorerUrl:
+        verification.explorerUrl || `https://stellar.expert/explorer/testnet/tx/${credential.txHash}`,
     };
 
     options.store.recordReceipt(receipt);

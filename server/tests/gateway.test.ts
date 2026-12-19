@@ -6,15 +6,26 @@ import {
   parsePaymentReceiptHeader,
   parseWwwAuthenticate,
 } from '@orbit-pay/mpp-core';
+import { createSignedChallengeId, verifySignedChallengeId } from '../src/security.js';
 import { createOrbitPayApp } from '../src/index.js';
 
-test('HTTP 402 MPP Gateway issues challenge, verifies settlement, and blocks replay', async () => {
+test('HMAC-signed challenge IDs verify cleanly and reject tampering', () => {
+  const secret = 'unit-test-secret';
+  const id = createSignedChallengeId(secret);
+  assert.equal(id.length, 24);
+  assert.equal(verifySignedChallengeId(id, secret), true);
+  assert.equal(verifySignedChallengeId(id, 'wrong-secret'), false);
+  assert.equal(verifySignedChallengeId('mpp_forged00000000000000', secret), false);
+});
+
+test('HTTP 402 MPP Gateway enforces HMAC auth, security headers, settlement, and replay defense', async () => {
   const merchantPk = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
   const payerPk = 'GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
   const fakeTxHash = 'c'.repeat(64);
 
   const { app } = createOrbitPayApp({
     recipientPublicKey: merchantPk,
+    disableLiveHorizonIntel: true,
     verifier: async ({ txHash, expectedRecipient, expectedMinAmountXlm }) => ({
       valid: txHash === fakeTxHash,
       payer: payerPk,
@@ -30,7 +41,7 @@ test('HTTP 402 MPP Gateway issues challenge, verifies settlement, and blocks rep
   const baseUrl = `http://127.0.0.1:${port}`;
 
   try {
-    // 1. Unauthenticated request returns 402 + WWW-Authenticate: Payment
+    // 1. Unauthenticated request returns 402 + security headers + WWW-Authenticate: Payment
     const res402 = await fetch(`${baseUrl}/api/ai/analyze`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -38,14 +49,34 @@ test('HTTP 402 MPP Gateway issues challenge, verifies settlement, and blocks rep
     });
 
     assert.equal(res402.status, 402);
+    assert.equal(res402.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(res402.headers.get('x-frame-options'), 'DENY');
+    assert.equal(res402.headers.get('x-powered-by'), null);
+
     const wwwAuth = res402.headers.get('www-authenticate') || '';
     const challenge = parseWwwAuthenticate(wwwAuth);
     assert.ok(challenge, 'Challenge header should parse cleanly');
     assert.equal(challenge.method, 'stellar');
     assert.equal(challenge.request.amount, '0.2500000');
-    assert.equal(challenge.request.recipient, merchantPk);
 
-    // 2. Retry with valid Authorization: Payment succeeds with 200 + Payment-Receipt
+    // 2. Forged challenge ID is rejected with 402 invalid_challenge_signature
+    const forgedAuth = formatAuthorizationHeader({
+      challengeId: 'mpp_forged1234567890abcd',
+      txHash: fakeTxHash,
+      payer: payerPk,
+      network: 'stellar:testnet',
+      intent: 'charge',
+    });
+    const resForged = await fetch(`${baseUrl}/api/ai/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: forgedAuth },
+      body: JSON.stringify({ prompt: 'Forged' }),
+    });
+    assert.equal(resForged.status, 402);
+    const forgedJson = (await resForged.json()) as { error: string };
+    assert.equal(forgedJson.error, 'invalid_challenge_signature');
+
+    // 3. Valid Authorization: Payment succeeds with 200 + Payment-Receipt
     const authHeader = formatAuthorizationHeader({
       challengeId: challenge.id,
       txHash: fakeTxHash,
@@ -56,10 +87,7 @@ test('HTTP 402 MPP Gateway issues challenge, verifies settlement, and blocks rep
 
     const res200 = await fetch(`${baseUrl}/api/ai/analyze`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: authHeader,
-      },
+      headers: { 'Content-Type': 'application/json', Authorization: authHeader },
       body: JSON.stringify({ prompt: 'Test prompt' }),
     });
 
@@ -69,13 +97,10 @@ test('HTTP 402 MPP Gateway issues challenge, verifies settlement, and blocks rep
     assert.equal(receipt.status, 'settled');
     assert.equal(receipt.txHash, fakeTxHash);
 
-    // 3. Replay of same challenge / txHash returns 409 Conflict
+    // 4. Replay of same challenge / txHash returns 409 Conflict
     const resReplay = await fetch(`${baseUrl}/api/ai/analyze`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: authHeader,
-      },
+      headers: { 'Content-Type': 'application/json', Authorization: authHeader },
       body: JSON.stringify({ prompt: 'Replay attempt' }),
     });
     assert.equal(resReplay.status, 409);

@@ -15,6 +15,12 @@ import {
   getAccountExplorerUrl,
   sendStellarMicropayment,
 } from './stellar.js';
+import {
+  fetchLiveStellarNetworkSnapshot,
+  fetchLiveXlmUsdcOrderbook,
+  runLiveStellarAccountAudit,
+} from './stellar-intel.js';
+import { createRateLimiter, securityHeadersMiddleware } from './security.js';
 import { createMppMiddleware, MppGatewayStore, type MppVerifierFn } from './mpp-middleware.js';
 
 interface ManagedAgent {
@@ -22,18 +28,32 @@ interface ManagedAgent {
   secretKey: string;
   explorerUrl: string;
   policy: AgentSpendingPolicy;
+  lastSettledAuthHeader?: string;
+  lastSettledEndpoint?: string;
 }
 
 export interface CreateAppOptions {
   recipientPublicKey?: string;
   verifier?: MppVerifierFn;
   vaultContractId?: string;
+  disableLiveHorizonIntel?: boolean;
 }
 
 export function createOrbitPayApp(options: CreateAppOptions = {}) {
   const app = express();
-  app.use(cors());
-  app.use(express.json());
+  app.disable('x-powered-by');
+  app.use(securityHeadersMiddleware);
+  app.use(
+    cors({
+      origin: process.env.CORS_ORIGIN || '*',
+      exposedHeaders: ['WWW-Authenticate', 'Payment-Receipt'],
+    })
+  );
+  app.use(express.json({ limit: '64kb' }));
+
+  const provisionLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
+  const apiLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 120 });
+  app.use('/api', apiLimiter);
 
   const store = new MppGatewayStore();
   const agents = new Map<string, ManagedAgent>();
@@ -47,35 +67,65 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
     return recipientPublicKey;
   };
 
-  // --- Paid MPP Endpoints ---
+  // --- Paid MPP Endpoints (Real Live Stellar Data, Zero Mock Placeholders) ---
 
   app.post(
     '/api/ai/analyze',
     createMppMiddleware({
       store,
       amountXlm: 0.25,
-      description: 'AI Stellar & DeFi Market Intelligence Brief',
+      description: 'Live Stellar Mainnet Telemetry & XLM/USDC Liquidity Brief',
       intent: 'charge',
       getRecipient,
       getVaultContractId: () => vaultContractId || undefined,
       verifier: options.verifier,
     }),
-    (req: Request, res: Response) => {
-      const prompt = String(req.body?.prompt || 'Analyze Stellar 2026 RWA & MPP ecosystem momentum');
+    async (req: Request, res: Response) => {
+      const prompt = String(req.body?.prompt || 'Live Stellar Mainnet liquidity & throughput brief').slice(0, 240);
       const receipt = res.locals.mppReceipt as MppReceipt;
-      res.json({
-        service: 'OrbitPay AI Intelligence API',
-        prompt,
-        model: 'orbit-analyst-2026',
-        generatedAt: new Date().toISOString(),
-        insights: [
-          'Protocol 29 & Bell delegated auth enable bounded session keys for autonomous agents.',
-          'Stellar MPP (HTTP 402) removes API key billing friction with ~5s deterministic settlement.',
-          'Tokenized RWAs & stablecoins (USDC, EURC, PYUSD, USDT0) provide deep on-chain liquidity.',
-        ],
-        confidence: 0.94,
-        receipt,
-      });
+
+      try {
+        if (options.disableLiveHorizonIntel) {
+          res.json({
+            service: 'OrbitPay Live Stellar Intelligence API',
+            prompt,
+            generatedAt: new Date().toISOString(),
+            receipt,
+          });
+          return;
+        }
+
+        const [network, orderbook] = await Promise.all([
+          fetchLiveStellarNetworkSnapshot(),
+          fetchLiveXlmUsdcOrderbook(),
+        ]);
+
+        const feeStatus =
+          network.p90FeeStroops <= 1000
+            ? 'LOW CONGESTION — ideal for sub-cent MPP agent micropayments'
+            : 'MODERATE FEE PRESSURE — recommend p90 inclusion fee';
+
+        res.json({
+          service: 'OrbitPay Live Stellar Intelligence API',
+          prompt,
+          dataSource: 'Live Stellar Mainnet Horizon (horizon.stellar.org)',
+          generatedAt: new Date().toISOString(),
+          network,
+          orderbook,
+          insights: [
+            `Mainnet Ledger #${network.latestLedger} (Protocol v${network.protocolVersion}) averaging ${network.avgTxPerLedger} tx/ledger & ${network.avgOpsPerLedger} ops/ledger.`,
+            `Live SDEX XLM/USDC mid-price: $${orderbook.midPriceUsdc} (bid $${orderbook.bestBidUsdc} / ask $${orderbook.bestAskUsdc}, spread ${orderbook.spreadBps} bps).`,
+            `Fee posture: p50=${network.p50FeeStroops} / p90=${network.p90FeeStroops} stroops (${feeStatus}).`,
+          ],
+          receipt,
+        });
+      } catch (err) {
+        res.status(502).json({
+          error: 'upstream_horizon_error',
+          message: err instanceof Error ? err.message : String(err),
+          receipt,
+        });
+      }
     }
   );
 
@@ -84,31 +134,53 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
     createMppMiddleware({
       store,
       amountXlm: 0.1,
-      description: 'Pay-Per-Chunk Streaming AI Inference Meter (MPP Session)',
+      description: 'Live Metered Stellar Telemetry Stream Chunk (MPP Session)',
       intent: 'session',
       getRecipient,
       getVaultContractId: () => vaultContractId || undefined,
       verifier: options.verifier,
     }),
-    (req: Request, res: Response) => {
-      const chunkIndex = Number(req.body?.chunkIndex ?? 1);
-      const topic = String(req.body?.topic || 'Autonomous Agent Payments on Stellar');
+    async (req: Request, res: Response) => {
+      const chunkIndex = Math.max(1, Math.min(3, Number(req.body?.chunkIndex ?? 1)));
       const receipt = res.locals.mppReceipt as MppReceipt;
 
-      const chunks = [
-        `[Chunk 1/3] Initializing autonomous agent wallet for "${topic}" — HTTP 402 challenge negotiated via Stellar MPP.`,
-        `[Chunk 2/3] Soroban spending-cap vault verified per-call limit and cumulative session budget before signing XDR.`,
-        `[Chunk 3/3] Final inference batch settled on Stellar Testnet ledger #${receipt.ledger ?? 'live'}. Zero credit cards required.`,
-      ];
+      try {
+        let content = '';
+        let metrics: Record<string, unknown> = {};
 
-      res.json({
-        service: 'OrbitPay Streaming Inference Meter',
-        chunkIndex,
-        tokensBilled: 256,
-        costXlm: '0.1000000',
-        content: chunks[(Math.max(1, chunkIndex) - 1) % chunks.length],
-        receipt,
-      });
+        if (chunkIndex === 1) {
+          const net = await fetchLiveStellarNetworkSnapshot();
+          metrics = { ...net };
+          content = `[Chunk 1/3 · Live Mainnet] Ledger #${net.latestLedger} (Protocol v${net.protocolVersion}) closed at ${net.closedAt} — ${net.avgTxPerLedger} tx/ledger, p90 fee ${net.p90FeeStroops} stroops.`;
+        } else if (chunkIndex === 2) {
+          const ob = await fetchLiveXlmUsdcOrderbook();
+          metrics = { ...ob };
+          content = `[Chunk 2/3 · Live SDEX] XLM/USDC mid $${ob.midPriceUsdc} | Bid $${ob.bestBidUsdc} / Ask $${ob.bestAskUsdc} | Spread ${ob.spreadBps} bps | Top-10 depth ${ob.bidDepthXlm} / ${ob.askDepthXlm} XLM.`;
+        } else {
+          const [net, ob] = await Promise.all([
+            fetchLiveStellarNetworkSnapshot(),
+            fetchLiveXlmUsdcOrderbook(),
+          ]);
+          const callCostUsd = (0.1 * ob.midPriceUsdc).toFixed(4);
+          metrics = { settledLedger: receipt.ledger, estimatedChunkCostUsd: callCostUsd };
+          content = `[Chunk 3/3 · Verdict] Each 0.10 XLM MPP chunk costs ~$${callCostUsd} USD at live SDEX mid-price on Protocol v${net.protocolVersion}. Settled on Testnet Ledger #${receipt.ledger ?? 'live'}.`;
+        }
+
+        res.json({
+          service: 'OrbitPay Live Metered Telemetry Stream',
+          chunkIndex,
+          costXlm: '0.1000000',
+          content,
+          metrics,
+          receipt,
+        });
+      } catch (err) {
+        res.status(502).json({
+          error: 'stream_upstream_error',
+          message: err instanceof Error ? err.message : String(err),
+          receipt,
+        });
+      }
     }
   );
 
@@ -117,26 +189,32 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
     createMppMiddleware({
       store,
       amountXlm: 0.8,
-      description: 'Deep Smart Contract & Treasury Risk Audit (High-Cost Endpoint)',
+      description: 'Live On-Chain Stellar Account Security & Signer Audit',
       intent: 'charge',
       getRecipient,
       getVaultContractId: () => vaultContractId || undefined,
       verifier: options.verifier,
     }),
-    (req: Request, res: Response) => {
-      const target = String(req.body?.target || 'contracts/agent-vault');
+    async (req: Request, res: Response) => {
+      const targetAddress = String(req.body?.target || getRecipient()).trim();
+      const targetNetwork =
+        req.body?.network === 'stellar:pubnet' ? 'stellar:pubnet' : 'stellar:testnet';
       const receipt = res.locals.mppReceipt as MppReceipt;
-      res.json({
-        service: 'OrbitPay Deep Security Audit API',
-        target,
-        riskScore: 'LOW (96/100)',
-        checks: [
-          { check: 'Replay Protection (challengeId + txHash)', status: 'PASS' },
-          { check: 'Per-Call & Session Cap Enforcement', status: 'PASS' },
-          { check: 'Owner Kill-Switch Revocation Auth', status: 'PASS' },
-        ],
-        receipt,
-      });
+
+      try {
+        const audit = await runLiveStellarAccountAudit(targetAddress, targetNetwork);
+        res.json({
+          service: 'OrbitPay Live On-Chain Security Auditor',
+          audit,
+          receipt,
+        });
+      } catch (err) {
+        res.status(400).json({
+          error: 'audit_target_error',
+          message: err instanceof Error ? err.message : String(err),
+          receipt,
+        });
+      }
     }
   );
 
@@ -156,14 +234,19 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
         name: 'OrbitPay MPP Gateway',
         network: 'stellar:testnet',
         protocol: 'HTTP 402 / Stellar Machine Payments Protocol (MPP)',
+        security: {
+          challengeAuth: 'HMAC-SHA256 Signed Challenge IDs',
+          replayProtection: 'Challenge ID + TxHash Single-Use Lock',
+          onChainVerification: 'Stellar Horizon Memo + Amount + Recipient Check',
+        },
         merchantPublicKey: recipientPublicKey,
         merchantBalanceXlm,
         merchantExplorerUrl: recipientPublicKey ? getAccountExplorerUrl(recipientPublicKey) : '',
         vaultContractId: vaultContractId || null,
         endpoints: [
-          { path: '/api/ai/analyze', priceXlm: 0.25, intent: 'charge', label: 'AI Market Brief' },
-          { path: '/api/ai/stream-chunk', priceXlm: 0.1, intent: 'session', label: 'Streaming Inference Chunk' },
-          { path: '/api/ai/deep-audit', priceXlm: 0.8, intent: 'charge', label: 'Deep Audit (Tests Cap)' },
+          { path: '/api/ai/analyze', priceXlm: 0.25, intent: 'charge', label: 'Live Stellar Market Brief' },
+          { path: '/api/ai/stream-chunk', priceXlm: 0.1, intent: 'session', label: 'Live Telemetry Stream' },
+          { path: '/api/ai/deep-audit', priceXlm: 0.8, intent: 'charge', label: 'Live Account Security Audit' },
         ],
         stats: {
           totalCallsSettled: store.receipts.length,
@@ -177,11 +260,14 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
     }
   });
 
-  app.post('/api/agent/provision', async (req: Request, res: Response) => {
+  app.post('/api/agent/provision', provisionLimiter, async (req: Request, res: Response) => {
     try {
-      const label = String(req.body?.label || 'Orbit Autonomous Agent');
-      const maxPerCallXlm = Number(req.body?.maxPerCallXlm ?? 0.5);
-      const maxSessionBudgetXlm = Number(req.body?.maxSessionBudgetXlm ?? 2.0);
+      const label = String(req.body?.label || 'Orbit Autonomous Agent').slice(0, 64);
+      const maxPerCallXlm = Math.max(0.05, Math.min(100, Number(req.body?.maxPerCallXlm ?? 0.5)));
+      const maxSessionBudgetXlm = Math.max(
+        maxPerCallXlm,
+        Math.min(500, Number(req.body?.maxSessionBudgetXlm ?? 2.0))
+      );
 
       const funded = await createAndFundTestnetAccount();
       const policy: AgentSpendingPolicy = {
@@ -226,6 +312,7 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
       balanceXlm,
       explorerUrl: agent.explorerUrl,
       policy: agent.policy,
+      canTestReplay: Boolean(agent.lastSettledAuthHeader),
     });
   });
 
@@ -239,11 +326,11 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
 
     if (req.body?.maxPerCallXlm !== undefined) {
       const val = Number(req.body.maxPerCallXlm);
-      if (Number.isFinite(val) && val > 0) agent.policy.maxPerCallXlm = val;
+      if (Number.isFinite(val) && val > 0 && val <= 100) agent.policy.maxPerCallXlm = val;
     }
     if (req.body?.maxSessionBudgetXlm !== undefined) {
       const val = Number(req.body.maxSessionBudgetXlm);
-      if (Number.isFinite(val) && val > 0) agent.policy.maxSessionBudgetXlm = val;
+      if (Number.isFinite(val) && val > 0 && val <= 500) agent.policy.maxSessionBudgetXlm = val;
     }
     if (req.body?.active !== undefined) {
       agent.policy.active = Boolean(req.body.active);
@@ -258,9 +345,55 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
   });
 
   /**
+   * 1-Click Replay Attack Proof:
+   * Intentionally replays the agent's last settled Authorization: Payment credential
+   * to demonstrate HTTP 409 Conflict double-spend defense live.
+   */
+  app.post('/api/agent/:publicKey/replay-test', async (req: Request, res: Response) => {
+    const publicKey = String(req.params.publicKey);
+    const agent = agents.get(publicKey);
+    if (!agent || !agent.lastSettledAuthHeader || !agent.lastSettledEndpoint) {
+      res.status(400).json({
+        error: 'Run at least one settled paid call first before testing replay defense.',
+      });
+      return;
+    }
+
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const replayRes = await fetch(`${baseUrl}${agent.lastSettledEndpoint}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: agent.lastSettledAuthHeader,
+      },
+      body: JSON.stringify({ prompt: 'Simulated replay attack' }),
+    });
+
+    const body = await replayRes.json();
+    res.status(200).json({
+      status: replayRes.status === 409 ? 'replay_blocked' : 'unexpected',
+      httpStatus: replayRes.status,
+      body,
+      wireTrace: [
+        {
+          step: '1. Attacker Replays Previously Settled Credential',
+          status: `POST ${agent.lastSettledEndpoint}`,
+          detail: {
+            authorizationHeader: agent.lastSettledAuthHeader,
+          },
+        },
+        {
+          step: '2. Gateway Replay Defense -> HTTP 409 Conflict',
+          status: replayRes.status,
+          detail: body as Record<string, unknown>,
+        },
+      ],
+    });
+  });
+
+  /**
    * Autonomous Agent Execution Endpoint:
-   * Executes the full real HTTP 402 -> Policy Check -> Stellar Testnet Payment -> Retry with Authorization: Payment flow
-   * and returns the complete wire trace so judges can inspect every single header and on-chain hash.
+   * Executes the real HTTP 402 -> Spending Policy Check -> Stellar Testnet Payment -> Verified Retry flow.
    */
   app.post('/api/agent/:publicKey/run', async (req: Request, res: Response) => {
     const publicKey = String(req.params.publicKey);
@@ -294,7 +427,7 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
       const challenge = parseWwwAuthenticate(wwwAuthHeader);
 
       wireTrace.push({
-        step: '1. Initial Request -> HTTP 402 Challenge',
+        step: '1. Initial Request -> HTTP 402 Challenge (HMAC-Signed)',
         status: initialRes.status,
         detail: {
           endpoint,
@@ -311,12 +444,12 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
         return;
       }
 
-      // 2. Agent evaluates local/vault Spending Cap Policy BEFORE signing
+      // 2. Agent evaluates Spending-Cap Policy BEFORE signing XDR
       const requestedXlm = Number.parseFloat(challenge.request.amount);
       const decision = evaluateSpendingPolicy(agent.policy, requestedXlm);
 
       wireTrace.push({
-        step: '2. Spending-Cap Policy Check',
+        step: '2. Spending-Cap Policy Guard',
         status: decision.allowed ? 'ALLOWED' : `BLOCKED (${decision.code})`,
         detail: {
           requestedXlm,
@@ -381,7 +514,7 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
       const data = await paidRes.json();
 
       wireTrace.push({
-        step: '4. Verified Retry -> HTTP 200 + Payment-Receipt',
+        step: '4. Horizon On-Chain Verification -> HTTP 200 + Payment-Receipt',
         status: paidRes.status,
         detail: {
           authorizationHeader: authHeader,
@@ -394,6 +527,8 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
         agent.policy.spentXlm = Number((agent.policy.spentXlm + requestedXlm).toFixed(7));
         agent.policy.callsCount += 1;
         agent.policy.updatedAt = new Date().toISOString();
+        agent.lastSettledAuthHeader = authHeader;
+        agent.lastSettledEndpoint = endpoint;
       }
 
       const balanceXlm = await getAccountBalance(agent.publicKey).catch(() => '0.0000');
@@ -402,6 +537,7 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
         status: paidRes.ok ? 'settled' : 'failed',
         balanceXlm,
         policy: agent.policy,
+        canTestReplay: Boolean(agent.lastSettledAuthHeader),
         receipt,
         data,
         wireTrace,
