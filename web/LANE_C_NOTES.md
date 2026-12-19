@@ -65,3 +65,4 @@ network passphrase (settings 2 to 4). Without Lane A's values you can still depl
 - Contract ID, RPC address, network passphrase and API address come only from `VITE_` settings
   (`web/src/config.ts`). RPC address and passphrase are listed but unused by the UI today.
 - `VITE_VAULT_CONTRACT_ID`, when set, wins over the ID reported by the API; empty falls back to the API's ID.
+- Product name: `README.md` on `origin/main` still shows OrbitPay, so the name stays OrbitPay. When Glory picks the new name, change `PRODUCT_NAME` in `web/src/brand.ts` (one line). The UI has no footer, so none was added.

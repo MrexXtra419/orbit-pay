@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from '../brand';
 import { useState, type KeyboardEvent } from 'react';
 import { Activity, Check, Code2, Copy, Terminal } from 'lucide-react';
 import type { RunResult } from '../types';
@@ -198,7 +199,7 @@ export function Inspector({ lastRun, activeTab, onTabChange }: InspectorProps) {
             }}
           >
             <span className="muted" style={{ fontSize: '0.81rem' }}>
-              Drop OrbitPay MPP middleware into any Express/Node.js API to monetize endpoints
+              Drop {PRODUCT_NAME} MPP middleware into any Express/Node.js API to monetize endpoints
               for AI agents in 3 lines:
             </span>
             <button type="button" className="btn btn-secondary" onClick={handleCopySdk}>

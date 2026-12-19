@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-react';
 import { requestJson } from './api';
+import { PRODUCT_NAME } from './brand';
 import { config } from './config';
 import { shortKey } from './format';
 import { EndpointsCard } from './components/EndpointsCard';
@@ -254,7 +255,7 @@ export function App() {
           </div>
           <div>
             <h1>
-              OrbitPay <span className="badge">MPP / HTTP 402</span>
+              {PRODUCT_NAME} <span className="badge">MPP / HTTP 402</span>
             </h1>
             <p>Autonomous AI Agent Micropayment Gateway &amp; Soroban Spending-Cap Vault on Stellar</p>
           </div>
