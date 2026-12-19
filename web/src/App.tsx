@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-react';
 import { requestJson } from './api';
+import { PRODUCT_NAME } from './brand';
+import { config } from './config';
 import { shortKey } from './format';
 import { EndpointsCard } from './components/EndpointsCard';
 import type { AuditNetwork, StreamChunk } from './components/EndpointsCard';
@@ -14,6 +16,7 @@ import type { AgentState, GatewayStatus, RunResult } from './types';
 
 export function App() {
   const [gateway, setGateway] = useState<GatewayStatus | null>(null);
+  const vaultContractId = config.vaultContractId || gateway?.vaultContractId || '';
   const [agent, setAgent] = useState<AgentState | null>(null);
   const [maxPerCallInput, setMaxPerCallInput] = useState('0.50');
   const [maxBudgetInput, setMaxBudgetInput] = useState('2.00');
@@ -252,7 +255,7 @@ export function App() {
           </div>
           <div>
             <h1>
-              OrbitPay <span className="badge">MPP / HTTP 402</span>
+              {PRODUCT_NAME} <span className="badge">MPP / HTTP 402</span>
             </h1>
             <p>Autonomous AI Agent Micropayment Gateway &amp; Soroban Spending-Cap Vault on Stellar</p>
           </div>
@@ -279,16 +282,16 @@ export function App() {
             Settled: <strong>{gateway?.stats.totalSettledXlm ?? '0.0000'} XLM</strong> (
             {gateway?.stats.totalCallsSettled ?? 0} calls)
           </span>
-          {gateway?.vaultContractId && (
+          {vaultContractId && (
             <span className="pill">
               Soroban Vault:{' '}
               <a
-                href={`https://stellar.expert/explorer/testnet/contract/${gateway.vaultContractId}`}
+                href={`https://stellar.expert/explorer/testnet/contract/${vaultContractId}`}
                 target="_blank"
                 rel="noreferrer"
                 className="mono"
               >
-                {shortKey(gateway.vaultContractId)} <ExternalLink size={11} />
+                {shortKey(vaultContractId)} <ExternalLink size={11} />
               </a>
             </span>
           )}

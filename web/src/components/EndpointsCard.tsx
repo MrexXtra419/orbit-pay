@@ -38,7 +38,7 @@ export function EndpointsCard({
     <section className="card">
       <div className="card-header">
         <h2 className="card-title">
-          <Activity size={17} /> 3. Metered Stellar APIs (Live Mainnet &amp; Testnet Data)
+          <Activity size={17} /> 3. Metered Stellar APIs (Testnet Payments; Mainnet &amp; Testnet Data)
         </h2>
         <span className="badge">ZERO MOCK DATA</span>
       </div>

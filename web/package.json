@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:settings": "node scripts/checkSettings.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.469.0",

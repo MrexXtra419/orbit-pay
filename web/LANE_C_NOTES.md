@@ -1,32 +1,62 @@
 # Lane C notes (web/)
 
-Devlog and agent notes now live in `DEVLOG.md` and `AGENTS.md`. This file only holds
-things to pass to other lanes and deploy steps.
+Devlog and agent notes live in `DEVLOG.md` and `AGENTS.md`. This file holds overlaps,
+things to pass to other lanes, deploy steps, wording questions for Glory, and choices made.
 
-## Needs from other lanes
-- Lane B: confirm the real Render URL once the API is live (it was hardcoded in `web/.env.example`).
-- Lane B: when the API is live, set `CORS_ORIGIN` to the deployed web URL (currently any origin is allowed).
+## Overlap log
+- 2026-12-19 (day 2 start): `git fetch` + GitHub read. No open pull requests and no open issues touch `web/`.
+  PRs 2 to 6 are closed; their work is on `main` through merge `8c9913b`.
+- 2026-12-19 (day 3 start): `git fetch` + GitHub read. Only open pull request is #8 (mine, `musty/lane-c-day-2` -> `main`,
+  tip `9c4b834`, CI green, no reviews or comments). No open issues. `main` unchanged at `8c9913b`. Nothing else touches `web/`.
+- Day 3 checks: `git diff origin/main -- AGENTS.md` shows 3 added lines and 0 removed, all in the Lane C note.
+  `README.md` on `origin/main` still says OrbitPay, so `web/src/brand.ts` is unchanged (the name test still passes).
+- Landing check: `web/vercel.json`, `web/src/deployConfig.test.ts` and a `web/.env.example` without an
+  onrender.com address are all on `origin/main`, so there was nothing to land.
+
+## For other lanes
+- **Lane A (contract):** after each redeploy send Musty the new contract ID, the Soroban RPC address and the
+  network passphrase (all Testnet). They go into settings 2 to 4 below. No web code change is needed.
+- **Lane B (server, no owner yet):** send the live API address. Then set `CORS_ORIGIN` on the API to
+  **the deployed web URL exactly as the browser shows it** (scheme + host, no path, no trailing slash, e.g.
+  `https://<project>.vercel.app` or `https://<project>.pages.dev`). Today it is `*` (any origin).
+  Redeploy the API after changing it.
+- **Server (optional):** `/api/status` already reports `vaultContractId`; keep that field so the web
+  settings override stays optional.
+
+## Settings (web/.env.example is the source of truth)
+`web/scripts/checkSettings.mjs` (`npm -w web run check:settings`, also run by a vitest test) fails if this list,
+`web/.env.example` and `web/src` do not name the same settings. Nothing is hardcoded in `web/src`
+(guarded by `web/src/noHardcodedSettings.test.ts`). All values are public: never put a secret in them.
+
+| Order | Setting | From | Used for |
+|---|---|---|---|
+| 1 | `VITE_API_BASE_URL` | Lane B (live API address) | every `/api/*` call |
+| 2 | `VITE_VAULT_CONTRACT_ID` | Lane A (new ID after a redeploy) | the Soroban Vault pill; optional, falls back to the ID the API reports |
+| 3 | `VITE_SOROBAN_RPC_URL` | Lane A | reserved for direct contract calls (not used by the UI yet) |
+| 4 | `VITE_NETWORK_PASSPHRASE` | Lane A | reserved for direct contract calls (not used by the UI yet) |
 
 ## Deploy steps (web/) — Musty does the account and deploy parts
+Order matters: the web deploy waits until the API is live, because the settings are baked into the build.
 
-Order matters: the web deploy waits until the API is live, because the API URL is baked
-into the web build.
+**Get first:** from Lane B the live API address (setting 1); from Lane A the contract ID, RPC address and
+network passphrase (settings 2 to 4). Without Lane A's values you can still deploy: leave 2 to 4 empty.
 
-0. Lane B deploys the API (Render, see `render.yaml`) and shares its public URL.
-1. Once the web URL is known, Lane B sets `CORS_ORIGIN` on the API to that web URL
-   (today it is `*`, i.e. any origin). Redeploy the API after changing it.
+1. Lane B deploys the API (Render, see `render.yaml`) and shares its public address.
+2. Create the web project (below) and set the four settings in the order of the table.
+3. Deploy, note the web URL, and give it to Lane B for `CORS_ORIGIN` (see "For other lanes").
+4. After a contract redeploy or a new API address: change the setting(s) and redeploy. No code change.
 
 ### Vercel
 1. New Project -> import `TheHydratedPelicanCoder/orbit-pay`.
 2. Root Directory: `web`. Framework preset: Vite (also set by `web/vercel.json`).
    Leave "Include source files outside of the Root Directory" on (the lockfile is at the repo root).
-3. Environment Variable: `VITE_API_BASE_URL` = the live API URL (Production and Preview).
-4. Deploy. If you change the variable later, redeploy (it is read at build time).
+3. Environment Variables (Production and Preview): the four settings above.
+4. Deploy. Redeploy after any change (settings are read at build time).
 
 ### Cloudflare Pages
 1. Workers & Pages -> Create -> Pages -> connect the repo.
 2. Root directory: `web`. Build command: `npm run build`. Build output directory: `dist`.
-3. Environment variable (Production and Preview): `VITE_API_BASE_URL` = the live API URL.
+3. Environment variables (Production and Preview): the four settings above.
    Use Node 20 or later (set `NODE_VERSION=22` if needed).
 4. Deploy. With no `404.html`, Pages serves `index.html` for unknown paths, so no redirect file is needed.
 
@@ -35,7 +65,100 @@ into the web build.
 - 1-click fund -> Run Paid Call -> Start Live Stream -> cap guard -> Revoke work.
 - Then give Lane B the web URL for `CORS_ORIGIN`.
 
-### Build check (run in this task)
-`VITE_API_BASE_URL=https://api.placeholder.example npm -w web run build` built OK and the
-placeholder URL was found in `dist/assets/*.js`. Without the variable the build also works,
-but the app then calls `/api` on its own origin, which only works behind the Vite dev proxy.
+## Choices made (logged, not mine to decide)
+- Contract ID, RPC address, network passphrase and API address come only from `VITE_` settings
+  (`web/src/config.ts`). RPC address and passphrase are listed but unused by the UI today.
+- `VITE_VAULT_CONTRACT_ID`, when set, wins over the ID reported by the API; empty falls back to the API's ID.
+- Product name: `README.md` on `origin/main` still shows OrbitPay, so the name stays OrbitPay. When Glory picks the new name, change `PRODUCT_NAME` in `web/src/brand.ts` (one line). The UI has no footer, so none was added.
+
+## Wording for Glory
+Every place in `web/` where the UI mentions mainnet, audits or auditors. **Glory's decision (relayed by Musty, day 3) is applied: 1 line changed (entry 4), 15 kept.**
+Rule applied: keep a line if it describes what the app does today (read-only Mainnet reads, the auditor view,
+an audit trail); use the Testnet-only line if it says or implies payments or funds on Mainnet, says Mainnet is
+ready or live, or says the project has been audited; if a change would alter what a screen does (for example the
+Mainnet toggle), leave it and list it as a question. Payments are Testnet-only (`AGENTS.md` invariant 1, which also
+allows read-only Mainnet/Testnet telemetry and auditing). The API still offers a Mainnet option and it stays.
+
+How the list is counted (and tested by `web/src/wordingList.test.ts`): lines in non-test `web/src/**/*.ts(x)` and
+`web/index.html` that contain the whole word mainnet, audit, audits, auditor or auditing outside identifiers
+(not preceded by `.`, `-`, `/` or a letter, not followed by `?`, `-`, `/`, a letter or `.word`).
+Code identifiers (`auditTarget`, `lastRun.data.audit`, the `stellar:pubnet` value) are not UI text and are not listed.
+
+Raw grep (includes code identifiers, so it is larger than the UI list):
+`grep -rniE 'mainnet|audit' web/src web/index.html --include=*.ts --include=*.tsx --include=index.html | grep -v '\.test\.' | wc -l`
+Raw grep count: 47 lines. UI-text list below: 16 entries (UI count tested by `web/src/wordingList.test.ts`,
+decisions and the changed line tested by `web/src/wordingDecision.test.ts`).
+
+1. `web/src/components/Inspector.tsx:91` · text: `Run any paid endpoint above to inspect live Stellar Mainnet telemetry, SDEX`
+   - Keep the claim: unchanged, or add 'read-only': '...inspect live Stellar Mainnet telemetry (read-only), SDEX'
+   - Say Testnet only: Run any paid endpoint above to inspect live Stellar Testnet telemetry, SDEX (the API would also have to read Testnet)
+   - Decision: keep — describes what the app does today: it reads live Mainnet telemetry (read-only). The Testnet-only line would be false while the market brief reads Mainnet.
+2. `web/src/components/Inspector.tsx:92` · text: `orderbook depth, or a real on-chain account security audit.`
+   - Keep the claim: unchanged
+   - Say Testnet only: ...or a real Testnet account security audit.
+   - Decision: keep — describes the account audit the auditor view returns; it is not a claim that the project was audited.
+3. `web/src/components/Inspector.tsx:144` · text: `<div className="label">Mainnet Ledger</div>`
+   - Keep the claim: unchanged, or 'Mainnet Ledger (read-only)'
+   - Say Testnet only: Testnet Ledger (only if the API's market brief reads Testnet)
+   - Decision: keep — labels a Mainnet ledger number the market brief reads (read-only); no payment or readiness claim.
+4. `web/src/components/EndpointsCard.tsx:41` · text: `<Activity size={17} /> 3. Metered Stellar APIs (Testnet Payments; Mainnet &amp; Testnet Data)`
+   - Keep the claim: unchanged, or '3. Metered Stellar APIs (Read-only Mainnet Data, Testnet Payments)'
+   - Say Testnet only: 3. Metered Stellar APIs (Testnet Payments; Mainnet & Testnet Data) (applied; the plain 'Testnet Only' version would misstate the Mainnet data)
+   - Decision: Testnet-only — sits next to 'Metered' and 'Live Mainnet', so it can read as paid calls on Mainnet. Now says payments are Testnet and only the data is Mainnet. The shorter 'Testnet Only' line was not used because the screen still shows Mainnet data.
+5. `web/src/components/EndpointsCard.tsx:55` · text: `Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX`
+   - Keep the claim: unchanged, or 'Reads live Mainnet Horizon ledger throughput (read-only), ...'
+   - Say Testnet only: Pulls live Testnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX
+   - Decision: keep — describes the read-only Mainnet Horizon read the market brief performs today.
+6. `web/src/components/EndpointsCard.tsx:66` · text: `{ prompt: 'Live Stellar Mainnet throughput & XLM/USDC liquidity' },`
+   - Keep the claim: unchanged (text sent to the API as the prompt)
+   - Say Testnet only: Live Stellar Testnet throughput & XLM/USDC liquidity
+   - Decision: keep — this is the prompt text sent to the API, not a UI claim; changing it would change the request.
+7. `web/src/components/EndpointsCard.tsx:100` · text: `<span className="badge warn">cap test / auditor</span>`
+   - Keep the claim: unchanged
+   - Say Testnet only: cap test / Testnet auditor
+   - Decision: keep — badge for the auditor view; no payment or readiness claim.
+8. `web/src/components/EndpointsCard.tsx:103` · text: `<h3 style={{ marginTop: 8 }}>On-Chain Account Auditor</h3>`
+   - Keep the claim: unchanged
+   - Say Testnet only: Testnet Account Auditor
+   - Decision: keep — feature name of the auditor view the app offers today.
+9. `web/src/components/EndpointsCard.tsx:105` · text: `Audits any Stellar <span className="mono">G...</span> address (signers, thresholds,`
+   - Keep the claim: unchanged
+   - Say Testnet only: Audits any Stellar Testnet G... address (signers, thresholds,
+   - Decision: keep — describes what the auditor does today (reads any address).
+10. `web/src/components/EndpointsCard.tsx:110` · text: `aria-label="Stellar address to audit"`
+   - Keep the claim: unchanged
+   - Say Testnet only: Stellar Testnet address to audit
+   - Decision: keep — accessibility label for the audit address field; describes the field.
+11. `web/src/components/EndpointsCard.tsx:124` · text: `<option value="stellar:testnet">Audit on Testnet</option>`
+   - Keep the claim: unchanged
+   - Say Testnet only: Audit on Testnet (unchanged)
+   - Decision: keep — Testnet option; already accurate.
+12. `web/src/components/EndpointsCard.tsx:125` · text: `<option value="stellar:pubnet">Audit on Mainnet</option>`
+   - Keep the claim: unchanged, or 'Audit on Mainnet (read-only)'
+   - Say Testnet only: remove the option (and the pubnet value in the same file)
+   - Decision: keep — this is the Mainnet toggle: removing or rewording it would change what the screen does, so it stays and is listed as a question. It is read-only.
+13. `web/src/components/EndpointsCard.tsx:137` · text: `'On-Chain Account Auditor'`
+   - Keep the claim: unchanged
+   - Say Testnet only: Testnet Account Auditor
+   - Decision: keep — action label passed into the banner text for the auditor view.
+14. `web/src/components/EndpointsCard.tsx:142` · text: `{busy === '/api/ai/deep-audit' ? 'Auditing...' : 'Run Audit / Test Cap'}`
+   - Keep the claim: unchanged
+   - Say Testnet only: unchanged (generic verb)
+   - Decision: keep — generic verbs for the audit action (progress and button label).
+15. `web/src/App.tsx:312` · text: `<Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor`
+   - Keep the claim: unchanged, or 'Live Mainnet Telemetry (read-only) & On-Chain Account Auditor'
+   - Say Testnet only: Live Testnet Telemetry & Testnet Account Auditor
+   - Decision: keep — security-strip chip naming read-only Mainnet telemetry and the auditor feature; no payment, readiness or audited claim. A Testnet-only line would misstate the telemetry source.
+16. `web/index.html:8` · text: `content="%PRODUCT_NAME%: Stellar MPP (HTTP 402) micropayments for AI agents, with a live wire inspector, spending-cap policy guard and on-chain account auditor."`
+   - Keep the claim: unchanged
+   - Say Testnet only: ...and Testnet account auditor.
+   - Decision: keep — page description names the auditor as a feature, not an audit of the project.
+
+
+### Questions for Isaiah and Glory
+- **Isaiah / Glory:** the Mainnet option (`Audit on Mainnet`, entry 12, value `stellar:pubnet`) stays because it is a screen
+  behavior, and the API still offers it. If the project ever goes Testnet-only, the API (Lane B) and this toggle must change together.
+- **Glory:** 15 lines keep "Mainnet" wording because the Testnet-only version would be false while the market brief and
+  auditor read Mainnet (read-only). If you want those lines to say "read-only" explicitly (for example
+  "Live Mainnet Telemetry (read-only)"), say so and it is a one-commit text change.
+- **Glory:** entry 4 changed to "(Testnet Payments; Mainnet & Testnet Data)". Say if you prefer different words.
