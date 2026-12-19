@@ -6,6 +6,10 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
 ## Overlap log
 - 2026-12-19 (day 2 start): `git fetch` + GitHub read. No open pull requests and no open issues touch `web/`.
   PRs 2 to 6 are closed; their work is on `main` through merge `8c9913b`.
+- 2026-12-19 (day 3 start): `git fetch` + GitHub read. Only open pull request is #8 (mine, `musty/lane-c-day-2` -> `main`,
+  tip `9c4b834`, CI green, no reviews or comments). No open issues. `main` unchanged at `8c9913b`. Nothing else touches `web/`.
+- Day 3 checks: `git diff origin/main -- AGENTS.md` shows 3 added lines and 0 removed, all in the Lane C note.
+  `README.md` on `origin/main` still says OrbitPay, so `web/src/brand.ts` is unchanged (the name test still passes).
 - Landing check: `web/vercel.json`, `web/src/deployConfig.test.ts` and a `web/.env.example` without an
   onrender.com address are all on `origin/main`, so there was nothing to land.
 
