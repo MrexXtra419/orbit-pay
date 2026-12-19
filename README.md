@@ -90,8 +90,12 @@ orbit-pay/
 
 ## Live Deployment & Verification Artifacts
 
-> *Before submitting on DoraHacks, paste your deployed URL, Soroban Contract ID, and 2–3 real Stellar Testnet transaction hashes here:*
-* **Live App URL:** *(Deploy `web/` to Vercel/Cloudflare Pages & `server/` to Render/Railway)*
-* **Merchant Testnet Account:** *(Auto-generated on boot or set `STELLAR_RECIPIENT_PUBLIC_KEY`)*
-* **Soroban AgentVault Contract ID:** *(Run `scripts/deploy-contract.ps1`)*
-* **Sample Verified Testnet Tx Hashes:** *(Copy directly from the dashboard's Settlement Ledger)*
+Verified live on **Stellar Testnet (`stellar:testnet`)**:
+
+* **Merchant Testnet Account:** [`GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2`](https://stellar.expert/explorer/testnet/account/GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2)
+* **Verified MPP `charge` Settlement (`0.25 XLM`, Ledger `#6333251`, Memo: `mpp_08b78ab130bb01be`):**
+  * [`c4c0dc1a83f49510d29e847aa9c9a124b8d9343054668fe0b09596d0aabe491f`](https://stellar.expert/explorer/testnet/tx/c4c0dc1a83f49510d29e847aa9c9a124b8d9343054668fe0b09596d0aabe491f)
+* **Verified MPP `session` Streaming Settlement (`0.10 XLM`, Ledger `#6333256`):**
+  * [`dde6037bc481667b0e47c9a572f5a93524258a1136646d5061dfbdc7062319bb`](https://stellar.expert/explorer/testnet/tx/dde6037bc481667b0e47c9a572f5a93524258a1136646d5061dfbdc7062319bb)
+* **Live Hosted Demo URL:** *(Deploy `web/` to Vercel/Cloudflare Pages & `server/` to Render/Railway before final DoraHacks submission)*
+* **Soroban `AgentVault` Contract ID:** *(Optional: deploy `contracts/agent-vault` via `scripts/deploy-contract.ps1` and paste ID here)*
