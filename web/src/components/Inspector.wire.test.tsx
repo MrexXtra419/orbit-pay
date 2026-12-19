@@ -40,7 +40,8 @@ it('renders server-provided decoded fields', () => {
     },
   ]);
   expect(screen.getByText('Decoded challenge')).toBeInTheDocument();
-  expect(screen.getAllByText(/from-server/).length).toBeGreaterThan(0);
+  const group = screen.getByText("Decoded challenge").closest('.wire-group') as HTMLElement;
+  expect(group).toHaveTextContent('from-server');
   expect(screen.getByText('WWW-Authenticate')).toBeInTheDocument();
   expect(screen.getByText('Response headers')).toBeInTheDocument();
 });
