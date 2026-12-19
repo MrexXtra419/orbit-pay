@@ -26,12 +26,13 @@ test('HTTP 402 MPP Gateway enforces HMAC auth, security headers, settlement, and
   const { app } = createOrbitPayApp({
     recipientPublicKey: merchantPk,
     disableLiveHorizonIntel: true,
-    verifier: async ({ txHash, expectedRecipient, expectedMinAmountXlm }) => ({
+    verifier: async ({ txHash, expectedRecipient, expectedMinAmountXlm, expectedMemo }) => ({
       valid: txHash === fakeTxHash,
       payer: payerPk,
       recipient: expectedRecipient,
       amountXlm: expectedMinAmountXlm.toFixed(7),
       ledger: 999001,
+      memo: expectedMemo,
       explorerUrl: `https://stellar.expert/explorer/testnet/tx/${txHash}`,
     }),
   });

@@ -4,6 +4,16 @@ Chronological log of major milestones, architectural decisions, and on-chain ver
 
 ---
 
+## 2026-12-19 — Lane B (`server/`): challenge expiry + memo binding wired, deploy-readiness audit
+
+- **Branch/base:** session-pinned `claude/blissful-shannon-8kaati` (not `feat/server-...`), based on `main` @ `8c9913b`; changes uncommitted.
+- **Done:** `isChallengeExpired` and `challengeMemoMatches` wired into `server/src/mpp-middleware.ts` (fail-closed `challenge_expired` / `memo_mismatch`, both HTTP 402); 6 new tests in `server/tests/challenge-binding.test.ts`; mutation check red on removal of either call.
+- **Blockers/deploy note:** `CORS_ORIGIN` stays unset/`*` in `render.yaml` until Mustapha creates the web project and shares its URL (no guessed URL); no `/health` route yet; all gateway state is in-memory (lost on Render Free spin-down/restart).
+- **Next files to touch:** `server/src/index.ts` (CORS fail-closed, `0.0.0.0` bind, `/health`), `render.yaml` (`CORS_ORIGIN`, `MPP_SECRET_KEY`) — needs approval.
+- **Status:** LB-01 ACCEPTED, LB-02 audit reported; nothing committed. Also touched `server/src/stellar.ts` (additive optional `memo` field on the verification result). The read-only Mainnet telemetry/auditor option is kept as-is; only MPP settlement is Testnet-only.
+
+---
+
 ## 2026-12-19 — Lane C (`web/`): test runner, component split, error states, wire inspector, a11y & deploy config (Musty)
 
 ### Shipped

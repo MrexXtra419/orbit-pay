@@ -1,7 +1,9 @@
 import type { NextFunction, Request, Response } from 'express';
 import {
+  challengeMemoMatches,
   formatPaymentReceiptHeader,
   formatWwwAuthenticate,
+  isChallengeExpired,
   parseAuthorizationHeader,
   xlmToStroops,
   type MppChallenge,
@@ -155,8 +157,7 @@ export function createMppMiddleware(options: {
       return;
     }
 
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (nowSec > stored.challenge.request.expiresAt) {
+    if (isChallengeExpired(stored.challenge)) {
       res.status(402).json({
         error: 'challenge_expired',
         message: 'MPP challenge expired. Request a fresh 402 challenge.',
@@ -176,6 +177,15 @@ export function createMppMiddleware(options: {
       res.status(402).json({
         error: 'payment_verification_failed',
         message: verification.reason || 'On-chain verification failed.',
+      });
+      return;
+    }
+
+    // Fail-closed: the on-chain memo must be exactly the challenge ID, even for injected verifiers.
+    if (!challengeMemoMatches(stored.challenge.id, verification.memo)) {
+      res.status(402).json({
+        error: 'memo_mismatch',
+        message: 'Transaction memo does not match the MPP challenge ID.',
       });
       return;
     }

@@ -69,3 +69,8 @@ npm run demo:cli
 - `Inspector.tsx` tabs use the ARIA tabs pattern (ids `inspector-tab-<id>`, panel `inspector-panel`, roving tabindex, arrow keys select). Keep it when adding a tab: add it to the `TABS` array. Banner live regions in `App.tsx` stay mounted even when empty so announcements work.
 - Only edit `web/` (plus `DEVLOG.md` and `AGENTS.md`). Needs for other lanes go in `web/LANE_C_NOTES.md`.
 - Deploy: `VITE_API_BASE_URL` is baked in at build time (public, never a secret). Steps for Vercel and Cloudflare Pages are in `web/LANE_C_NOTES.md`.
+
+## Lane B (`server/`) Status (2026-12-19, uncommitted on session branch)
+
+- `isChallengeExpired` and `challengeMemoMatches` are now WIRED in `server/src/mpp-middleware.ts` (402 `challenge_expired` / `memo_mismatch`); `OnChainVerificationResult` gained an optional `memo`, so any custom verifier must return the on-chain memo or it is rejected.
+- Render deploy is not final: `CORS_ORIGIN` will be filled in once the web project URL is shared (no guessed URL); `/health` and an explicit `0.0.0.0` bind are still open. The read-only Mainnet telemetry/auditor stays; only payment settlement is Testnet-only.

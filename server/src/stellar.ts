@@ -35,6 +35,8 @@ export interface OnChainVerificationResult {
   amountXlm?: string;
   ledger?: number;
   explorerUrl?: string;
+  /** On-chain Memo.text of the verified transaction (checked against the challenge ID by the middleware). */
+  memo?: string;
 }
 
 export function getTxExplorerUrl(txHash: string): string {
@@ -157,6 +159,7 @@ export async function verifyStellarPaymentOnChain(params: {
       amountXlm: paidAmount.toFixed(7),
       ledger: tx.ledger_attr,
       explorerUrl: getTxExplorerUrl(params.txHash),
+      memo: tx.memo,
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
