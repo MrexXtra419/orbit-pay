@@ -14,6 +14,13 @@
 - Checks run: `npm -w web test` → 1 file, 1 test passed. `npm -w web run build` → built OK.
 - tx hashes: none, UI only.
 
+### 2026-12-19 · musty/web-split-components
+- Split `web/src/App.tsx` (977 → 348 lines) into `types.ts`, `api.ts`, `format.ts` and `components/` (WalletCard, PolicyCard, EndpointsCard, Inspector, Ledger). State and handlers stay in `App.tsx`.
+- Added one render test file per component (22 new tests); the existing App smoke test is unchanged.
+- Checks run: `npm -w web test` → 6 files, 23 tests passed. `npm -w web run build` → built OK.
+- no behavior change.
+- tx hashes: none, UI only.
+
 ## Agent notes
 - Run web checks from the repo root: `npm -w web test` and `npm -w web run build`.
 - Tests mock `fetch` with `vi.stubGlobal`. Never call the live API or Stellar from tests.
