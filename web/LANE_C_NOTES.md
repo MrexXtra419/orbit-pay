@@ -31,7 +31,7 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
 
 ## Rename sweep (day 3, product name StroopGate)
 Grep used (repo root), count before and after the sweep:
-`grep -rniE 'orbit ?pay' web --exclude-dir=node_modules --exclude-dir=dist --exclude=package-lock.json | wc -l` -> **12 before, 6 after**.
+`grep -rniE 'orbit ?pay' web --exclude-dir=node_modules --exclude-dir=dist --exclude=package-lock.json | wc -l` -> **13 on `main`** (12 once the health-check fix to `App.test.tsx` is in), **6 after the sweep**.
 Same without this notes file and without tests (what a user or deployer can see): **2 before, 0 after**.
 Guard: `web/src/renameSweep.test.tsx` fails if the old name is in `index.html`, the built page, any non-test source,
 `public/`, `.env.example`, or the rendered dashboard (all inspector tabs). Mutation: putting it back in one place goes red.
