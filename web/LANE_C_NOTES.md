@@ -10,6 +10,7 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
   tip `9c4b834`, CI green, no reviews or comments). No open issues. `main` unchanged at `8c9913b`. Nothing else touches `web/`.
 - Day 3 checks: `git diff origin/main -- AGENTS.md` shows 3 added lines and 0 removed, all in the Lane C note.
   `README.md` on `origin/main` still says OrbitPay, so `web/src/brand.ts` is unchanged (the name test still passes).
+- Day 3 start: `git fetch` + GitHub read. No open pull requests. PRs 8 and 9 are merged; `main` was `d7d3e62`.
 - Landing check: `web/vercel.json`, `web/src/deployConfig.test.ts` and a `web/.env.example` without an
   onrender.com address are all on `origin/main`, so there was nothing to land.
 
@@ -27,7 +28,6 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
 - **Server (optional):** `/api/status` already reports `vaultContractId`; keep that field so the web
   settings override stays optional.
 
-- Day 3 start: `git fetch` + GitHub read. No open pull requests. PRs 8 and 9 are merged; `main` was `d7d3e62`.
 
 ## Rename sweep (day 3, product name StroopGate)
 Grep used (repo root), count before and after the sweep:
@@ -82,11 +82,7 @@ network passphrase (settings 2 to 4). Without Lane A's values you can still depl
 4. Deploy. Redeploy after any change (settings are read at build time).
 
 ### Cloudflare Pages
-1. Workers & Pages -> Create -> Pages -> connect the repo.
-2. Root directory: `web`. Build command: `npm run build`. Build output directory: `dist`.
-3. Environment variables (Production and Preview): the four settings above.
-   Use Node 20 or later (set `NODE_VERSION=22` if needed).
-4. Deploy. With no `404.html`, Pages serves `index.html` for unknown paths, so no redirect file is needed.
+See **Deploy: Cloudflare Pages on a fork** below (tested recipe, fork sync, upload-from-a-computer path).
 
 ### After deploying (check in an incognito window)
 - Page loads with no console errors and the header shows the merchant account (not "Offline").
@@ -190,3 +186,49 @@ decisions and the changed line tested by `web/src/wordingDecision.test.ts`).
   auditor read Mainnet (read-only). If you want those lines to say "read-only" explicitly (for example
   "Live Mainnet Telemetry (read-only)"), say so and it is a one-commit text change.
 - **Glory:** entry 4 changed to "(Testnet Payments; Mainnet & Testnet Data)". Say if you prefer different words.
+
+## Deploy: Cloudflare Pages on a fork
+Musty does the account and deploy parts. The API (Isaiah, Render) goes first; the web build needs its address.
+
+**Recipe tested on day 3** in a fresh empty folder outside the repo: `git clone --depth 1 --branch main` of the repo
+(`d7d3e62`), then `cd web`, `npm ci` (added 142 packages, hoisted into the repo-root `node_modules`; ~3 s), then
+`VITE_API_BASE_URL=https://example.invalid npm run build` with no other setting in the environment
+(`env -i`, Node v22.23.5). Result: built OK, `web/dist/` holds `index.html`, `assets/` and `favicon.svg`, the
+`<title>` reads "StroopGate — Stellar MPP (HTTP 402) AI Agent Micropayments", and the example address was found in the
+JS bundle. The temporary clone was deleted afterwards. Not tested: the Cloudflare dashboard itself (needs the account).
+
+| Field | Value |
+|---|---|
+| Production branch | `main` (of your fork) |
+| Root directory | `web` |
+| Framework preset | Vite (or None with the commands below) |
+| Install command | `npm ci` (tested from inside `web/`; it installs the whole workspace. Set it explicitly instead of relying on a default.) |
+| Build command | `npm run build` (runs `tsc -b && vite build`) |
+| Build output directory | `dist` (that is `web/dist`) |
+| Node version | repo has `web/.nvmrc` = `22` (also Node 22 in `.github/workflows/ci.yml` and the `Dockerfile`; no `engines` field). Also set the variable `NODE_VERSION` = `22` to be safe. |
+
+**Settings the build needs** (Settings -> Variables and Secrets, for Production and Preview; all public, never a secret):
+- `VITE_API_BASE_URL` = the Render API address. **Required.** Without it the site calls `/api` on its own address and shows "API server offline".
+- Optional, can stay unset: `VITE_VAULT_CONTRACT_ID`, `VITE_SOROBAN_RPC_URL`, `VITE_NETWORK_PASSPHRASE`
+  (see the Settings table above; names must match `web/.env.example`).
+- Do **not** set `NODE_ENV=production`: the install would skip dev dependencies and `tsc -b` fails
+  (tested: `npm ci --omit=dev` then `npm run build` fails).
+- Any change to a setting needs a new deployment (values are baked in at build time).
+
+**Sync the fork before each deploy** (the fork must have the latest `main` of TheHydratedPelicanCoder/orbit-pay):
+1. GitHub: open your fork -> "Sync fork" -> "Update branch". Or on a computer:
+   `git remote add upstream https://github.com/TheHydratedPelicanCoder/orbit-pay` (once),
+   `git fetch upstream`, `git checkout main`, `git merge upstream/main`, `git push origin main` (never force-push).
+2. Pages deploys the fork's `main` on every push. Check the build log shows the commit you expect.
+
+**Second path: build on a computer and upload the output folder** (no Git connection needed):
+1. `git fetch origin && git checkout main && git pull`, then `npm ci`.
+2. `VITE_API_BASE_URL=<Render address> npm -w web run build` (use `$env:VITE_API_BASE_URL="<address>"; npm -w web run build` in PowerShell).
+3. Upload the `web/dist` folder: Cloudflare dashboard -> Workers & Pages -> Create -> Pages -> "Upload assets" (drag the
+   folder), or `npx wrangler pages deploy web/dist --project-name <your-project>` after `npx wrangler login`
+   (wrangler is fetched by `npx`; it is not a dependency of this repo). Not tested here: needs your account.
+4. Repeat steps 1 to 3 for every update.
+
+**After the deploy:** open the site in an incognito window (no console errors, header shows the merchant, not "Offline"),
+then send the live web address to Isaiah so he can set `CORS_ORIGIN` on the API to exactly that address
+(scheme and host, no path, no trailing slash).
