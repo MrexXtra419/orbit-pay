@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Activity, Check, Code2, Copy, Terminal } from 'lucide-react';
 import type { RunResult } from '../types';
 
-const SDK_SNIPPET = `import express from 'express';
+export const SDK_SNIPPET = `import express from 'express';
 import { createMppMiddleware, MppGatewayStore } from '@orbit-pay/server';
 
 const app = express();
