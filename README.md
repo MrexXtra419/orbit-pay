@@ -1,0 +1,97 @@
+# OrbitPay — Stellar MPP (HTTP 402) AI Agent Micropayments & Spending-Cap Vault
+
+> Built for **Stellar Hacks: Full Orbit (2026 Year in Review)** on DoraHacks.
+
+**OrbitPay** lets autonomous AI agents pay APIs per-request (`charge`) or per-streamed-chunk (`session`) over **Stellar Testnet** using the **2026 Stellar Machine Payments Protocol (MPP / HTTP 402)**—while enforcing human-configured **per-call caps, session budgets, and instant kill-switch revocation**.
+
+---
+
+## Why OrbitPay?
+
+Autonomous AI agents need to pay for inference, market data, and compute without humans handing over credit cards or unbounded private keys. OrbitPay solves this with three layers:
+
+1. **Standard HTTP 402 Wire Protocol (`@orbit-pay/mpp-core`)**
+   * `402 Payment Required` with `WWW-Authenticate: Payment id="...", realm="...", method="stellar", intent="charge"|"session", request="<base64url JCS JSON>"`
+   * Client retries with `Authorization: Payment credential="<base64url JSON>"` containing the settled Stellar Testnet transaction hash (with on-chain `Memo.text(challengeId)` binding)
+   * Server independently verifies the transaction on Stellar Testnet Horizon (recipient, amount, memo, replay protection) and returns `200 OK` + `Payment-Receipt: receipt="<base64url JSON>"`
+2. **Spending-Cap Policy Engine & Soroban Vault (`contracts/agent-vault`)**
+   * Minimal, audited-pattern Soroban Rust smart contract (`AgentVaultContract`) enforcing `max_per_call`, `max_session_budget`, replay protection (`ChallengeUsed`), and owner kill-switch (`revoke_agent`).
+   * Mirrored in `@orbit-pay/mpp-core` so agents reject over-cap calls **before** signing any XDR.
+3. **Zero-Setup Live Testnet Dashboard & CLI Agent (`web/` + `server/`)**
+   * Auto-provisions a Testnet Merchant account on boot if `.env` is omitted.
+   * 1-Click Friendbot Agent Wallet funding in the UI.
+   * Live **HTTP 402 Wire-Protocol Inspector** + clickable **Stellar Expert Testnet** links for every single micropayment.
+
+---
+
+## Quick Start (Judge Verification in < 2 Minutes)
+
+### Prerequisites
+* Node.js `>= 20` and `npm`
+
+### 1. Install & Run
+```bash
+npm install
+npm run dev
+```
+* **API Gateway:** `http://localhost:4020`
+* **Live Dashboard:** `http://localhost:5173`
+
+### 2. Verify Live on Stellar Testnet (in the Browser)
+1. Open `http://localhost:5173`.
+2. Click **"1-Click Fund Testnet Agent Wallet"** — creates a real Stellar Testnet keypair and funds it with 10,000 Testnet XLM via Friendbot.
+3. Click **"Run Paid Call"** (`0.25 XLM`, `intent: charge`) — watch the real `402 -> Policy Check -> Stellar Testnet Settlement -> 200 OK + Payment-Receipt` trace and click the **Stellar Expert** link to verify the transaction on-chain.
+4. Click **"Start Stream"** (`3 × 0.10 XLM`, `intent: session`) — bills 3 sequential AI inference chunks live on Stellar Testnet.
+5. Click **"Test Cap Guard"** (`0.80 XLM`) — blocked automatically because it exceeds the default `0.50 XLM` per-call cap (0 XLM spent). Raise the cap to `1.00 XLM` and click again to see it settle!
+6. Click **"Revoke Agent (Kill-Switch)"** — blocks all further agent spending immediately.
+
+### 3. Run Automated Tests
+```bash
+npm test
+```
+
+### 4. Run Standalone CLI Autonomous Agent Demo
+With `npm run dev` running in one terminal, run in another:
+```bash
+npm run demo:cli
+```
+
+---
+
+## Optional: Build & Deploy the Soroban `AgentVault` Contract
+
+If you have Rust + `stellar-cli` installed (`rustup target add wasm32v1-none && cargo install --locked stellar-cli`):
+
+```bash
+cd contracts/agent-vault
+cargo test
+```
+
+Deploy to Stellar Testnet (Windows PowerShell):
+```powershell
+.\scripts\deploy-contract.ps1
+```
+Then paste the printed `ORBIT_VAULT_CONTRACT_ID` into `.env`.
+
+---
+
+## Repository Structure
+
+```text
+orbit-pay/
+├── packages/mpp-core/          # Stellar MPP (HTTP 402) header codec & spending-cap policy engine
+├── server/                     # Express HTTP 402 gateway, Horizon Testnet verifier & CLI agent demo
+├── web/                        # React + Vite live mission-control dashboard & 402 wire inspector
+├── contracts/agent-vault/      # Minimal Soroban Rust spending-cap & kill-switch contract + unit tests
+└── scripts/                    # One-command Stellar Testnet deployment script
+```
+
+---
+
+## Live Deployment & Verification Artifacts
+
+> *Before submitting on DoraHacks, paste your deployed URL, Soroban Contract ID, and 2–3 real Stellar Testnet transaction hashes here:*
+* **Live App URL:** *(Deploy `web/` to Vercel/Cloudflare Pages & `server/` to Render/Railway)*
+* **Merchant Testnet Account:** *(Auto-generated on boot or set `STELLAR_RECIPIENT_PUBLIC_KEY`)*
+* **Soroban AgentVault Contract ID:** *(Run `scripts/deploy-contract.ps1`)*
+* **Sample Verified Testnet Tx Hashes:** *(Copy directly from the dashboard's Settlement Ledger)*
