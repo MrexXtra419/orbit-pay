@@ -313,7 +313,8 @@ export function App() {
 
       {banner && <div className={`banner ${banner.kind}`}>{banner.text}</div>}
 
-      <div className="grid-main">        <div className="stack">
+      <div className="grid-main">
+        <div className="stack">
           <WalletCard agent={agent} busy={busy} onProvision={handleProvisionAgent} />
           <PolicyCard
             agent={agent}
