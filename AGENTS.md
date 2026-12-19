@@ -62,3 +62,4 @@ npm run demo:cli
 - `web/src/wire.ts` holds pure header decoders (base64url, `WWW-Authenticate`, `Authorization`, `Payment-Receipt`); they never throw (return `null`) and must not import `@orbit-pay/mpp-core`. `components/WireTrace.tsx` prefers the server's `decodedChallenge` / `decodedCredential` / `decodedReceipt` and falls back to decoding the raw header.
 - `Inspector.tsx` tabs use the ARIA tabs pattern (ids `inspector-tab-<id>`, panel `inspector-panel`, roving tabindex, arrow keys select). Keep it when adding a tab: add it to the `TABS` array. Banner live regions in `App.tsx` stay mounted even when empty so announcements work.
 - Only edit `web/` (plus `DEVLOG.md` and `AGENTS.md`). Needs for other lanes go in `web/LANE_C_NOTES.md`.
+- Deploy: `VITE_API_BASE_URL` is baked in at build time (public, never a secret). Steps for Vercel and Cloudflare Pages are in `web/LANE_C_NOTES.md`.
