@@ -97,3 +97,11 @@ it('renders the stream box with settled chunks', () => {
     'https://example.test/tx/1'
   );
 });
+
+it('states that payments are Testnet and only the data is Mainnet (wording decision)', () => {
+  setup();
+  expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+    '3. Metered Stellar APIs (Testnet Payments; Mainnet & Testnet Data)'
+  );
+  expect(document.body.textContent).not.toContain('(Live Mainnet & Testnet Data)');
+});
