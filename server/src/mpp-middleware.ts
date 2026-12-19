@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import {
   challengeMemoMatches,
@@ -34,8 +35,15 @@ export class MppGatewayStore {
   public readonly receipts: MppReceipt[] = [];
   private readonly hmacSecret: string;
 
-  constructor(hmacSecret = process.env.MPP_SECRET_KEY || 'orbitpay-ephemeral-hmac-secret') {
-    this.hmacSecret = hmacSecret;
+  constructor(hmacSecret?: string, nodeEnv: string | undefined = process.env.NODE_ENV) {
+    if (hmacSecret) {
+      this.hmacSecret = hmacSecret;
+    } else if (nodeEnv === 'development') {
+      // Dev-only ephemeral secret; challenges do not survive restarts.
+      this.hmacSecret = crypto.randomBytes(32).toString('hex');
+    } else {
+      throw new Error('MPP_SECRET_KEY must be set outside development.');
+    }
   }
 
   public isValidSignedId(id: string): boolean {

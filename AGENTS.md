@@ -70,7 +70,9 @@ npm run demo:cli
 - Only edit `web/` (plus `DEVLOG.md` and `AGENTS.md`). Needs for other lanes go in `web/LANE_C_NOTES.md`.
 - Deploy: `VITE_API_BASE_URL` is baked in at build time (public, never a secret). Steps for Vercel and Cloudflare Pages are in `web/LANE_C_NOTES.md`.
 
-## Lane B (`server/`) Status (2026-12-19, uncommitted on session branch)
+## Lane B (`server/`) Status (2026-12-19, LB-01 committed locally, LB-03 uncommitted on session branch)
 
-- `isChallengeExpired` and `challengeMemoMatches` are now WIRED in `server/src/mpp-middleware.ts` (402 `challenge_expired` / `memo_mismatch`); `OnChainVerificationResult` gained an optional `memo`, so any custom verifier must return the on-chain memo or it is rejected.
-- Render deploy is not final: `CORS_ORIGIN` will be filled in once the web project URL is shared (no guessed URL); `/health` and an explicit `0.0.0.0` bind are still open. The read-only Mainnet telemetry/auditor stays; only payment settlement is Testnet-only.
+- `isChallengeExpired` and `challengeMemoMatches` are WIRED in `server/src/mpp-middleware.ts` (402 `challenge_expired` / `memo_mismatch`). Verifiers must return the on-chain `memo`; `stellar.ts` only accepts `memo_type === 'text'`.
+- Deploy config is fail-closed: outside `NODE_ENV=development` the server refuses to start without explicit `CORS_ORIGIN` (comma-separated, no `*`) and `MPP_SECRET_KEY`. For local dev set `NODE_ENV=development` in `.env`. `GET /health` exists, the server binds `0.0.0.0`, and `TRUST_PROXY_HOPS` defaults to 1.
+- Render env var names: `NODE_ENV`, `STELLAR_NETWORK`, `STELLAR_HORIZON_URL`, `MPP_SECRET_KEY` (generated), `CORS_ORIGIN` (`sync: false`; placeholder `https://pending-web.invalid` until the web URL is shared), `STELLAR_RECIPIENT_PUBLIC_KEY` and `ORBIT_VAULT_CONTRACT_ID` (`sync: false`). Gateway state is in-memory only.
+- PR #8 (`01c65c9`) also edits this file and `DEVLOG.md`; expect doc conflicts. The read-only Mainnet telemetry/auditor stays; only payment settlement is Testnet-only.

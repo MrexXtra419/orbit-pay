@@ -13,6 +13,9 @@ type MemoFn = (expectedMemo: string) => unknown;
 async function setup(memoFn: MemoFn) {
   const calls = { count: 0 };
   const { app, store } = createOrbitPayApp({
+    corsOrigin: 'https://web.example.test',
+    mppSecretKey: 'test-fixture-hmac-secret',
+    nodeEnv: 'test',
     recipientPublicKey: merchantPk,
     disableLiveHorizonIntel: true,
     verifier: async ({ expectedRecipient, expectedMinAmountXlm, expectedMemo }) => {

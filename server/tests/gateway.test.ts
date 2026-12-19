@@ -24,6 +24,9 @@ test('HTTP 402 MPP Gateway enforces HMAC auth, security headers, settlement, and
   const fakeTxHash = 'c'.repeat(64);
 
   const { app } = createOrbitPayApp({
+    corsOrigin: 'https://web.example.test',
+    mppSecretKey: 'test-fixture-hmac-secret',
+    nodeEnv: 'test',
     recipientPublicKey: merchantPk,
     disableLiveHorizonIntel: true,
     verifier: async ({ txHash, expectedRecipient, expectedMinAmountXlm, expectedMemo }) => ({

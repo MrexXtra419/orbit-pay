@@ -4,13 +4,15 @@ Chronological log of major milestones, architectural decisions, and on-chain ver
 
 ---
 
-## 2026-12-19 — Lane B (`server/`): challenge expiry + memo binding wired, deploy-readiness audit
+## 2026-12-19 — Lane B (`server/`): challenge expiry + memo binding wired, Render fail-closed hardening
 
-- **Branch/base:** session-pinned `claude/blissful-shannon-8kaati` (not `feat/server-...`), based on `main` @ `8c9913b`; changes uncommitted.
-- **Done:** `isChallengeExpired` and `challengeMemoMatches` wired into `server/src/mpp-middleware.ts` (fail-closed `challenge_expired` / `memo_mismatch`, both HTTP 402); 6 new tests in `server/tests/challenge-binding.test.ts`; mutation check red on removal of either call.
-- **Blockers/deploy note:** `CORS_ORIGIN` stays unset/`*` in `render.yaml` until Mustapha creates the web project and shares its URL (no guessed URL); no `/health` route yet; all gateway state is in-memory (lost on Render Free spin-down/restart).
-- **Next files to touch:** `server/src/index.ts` (CORS fail-closed, `0.0.0.0` bind, `/health`), `render.yaml` (`CORS_ORIGIN`, `MPP_SECRET_KEY`) — needs approval.
-- **Status:** LB-01 ACCEPTED, LB-02 audit reported; nothing committed. Also touched `server/src/stellar.ts` (additive optional `memo` field on the verification result). The read-only Mainnet telemetry/auditor option is kept as-is; only MPP settlement is Testnet-only.
+- **Branch/base:** session-pinned `claude/blissful-shannon-8kaati` on `main` @ `8c9913b`; LB-01 `5381a35` + LB-03 commit on top, one PR.
+- **Done:** `isChallengeExpired` and `challengeMemoMatches` are wired into `server/src/mpp-middleware.ts` (402 `challenge_expired` / `memo_mismatch`); LB-03 adds `GET /health`, an explicit `0.0.0.0` bind, fail-closed `CORS_ORIGIN` and `MPP_SECRET_KEY` outside `NODE_ENV=development`, `trust proxy` (`TRUST_PROXY_HOPS`, default 1), a `memo_type === 'text'` check, and `render.yaml` (`npm ci`, `healthCheckPath`). Mutation checks went red on every guard.
+- **Deploy sequence (no deadlock):** (1) deploy Render first with `CORS_ORIGIN=https://pending-web.invalid`; (2) send the live `*.onrender.com` URL to Mustapha; (3) swap `CORS_ORIGIN` in the Render Dashboard to his live web URL once `web/` is deployed. Dashboard vars: `CORS_ORIGIN`, `STELLAR_RECIPIENT_PUBLIC_KEY`, `ORBIT_VAULT_CONTRACT_ID` (`MPP_SECRET_KEY` generated, `NODE_ENV=production` preset). State is in-memory (Render Free spin-down wipes it). PR #8 (`01c65c9`) also edits `DEVLOG.md`/`AGENTS.md`, so expect doc conflicts.
+- **`npm run dev` caveat:** `.env.example` now sets `NODE_ENV=development` and `CORS_ORIGIN`. With NO `.env` file (as `README.md` line 21 claims), `npm run dev` crashes at startup (`server/package.json` `dev` is plain `tsx watch src/index.ts`, `NODE_ENV` unset). `README.md`/`server/package.json` not edited here; check on a fresh clone post-merge.
+- **Follow-ups (non-blocking, not done):** cap `TRUST_PROXY_HOPS`; reject whitespace-only `MPP_SECRET_KEY`; lowercase `CORS_ORIGIN`; wrap `createOrbitPayApp()` in the startup try/catch.
+- **Files to touch next:** `README.md`/`server/package.json` (no-`.env` dev crash); `render.yaml` only if the deploy needs it.
+- **Status:** LB-01 ACCEPTED and committed; LB-03 ACCEPTED, committed on the session branch. The read-only Mainnet telemetry/auditor (`stellar-intel.ts`) is untouched; only payment settlement is Testnet-only.
 
 ---
 

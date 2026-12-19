@@ -109,6 +109,14 @@ export async function sendStellarMicropayment(params: {
   };
 }
 
+/** Fail-closed memo check: only an exact `text` memo can bind a payment to a challenge. */
+export function isTextMemoMatch(
+  tx: { memo?: string; memo_type?: string },
+  expectedMemo: string
+): boolean {
+  return tx.memo_type === 'text' && tx.memo === expectedMemo;
+}
+
 export async function verifyStellarPaymentOnChain(params: {
   txHash: string;
   expectedRecipient: string;
@@ -122,7 +130,7 @@ export async function verifyStellarPaymentOnChain(params: {
     }
 
     const expectedMemo = params.expectedMemo.slice(0, 28);
-    if (tx.memo !== expectedMemo) {
+    if (!isTextMemoMatch(tx, expectedMemo)) {
       return {
         valid: false,
         reason: `Transaction memo mismatch: expected "${expectedMemo}", got "${tx.memo ?? ''}".`,
