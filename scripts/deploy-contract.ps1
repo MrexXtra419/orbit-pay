@@ -8,7 +8,7 @@ Push-Location "$PSScriptRoot\..\contracts\agent-vault"
 stellar contract build
 
 Write-Host "2. Generating/funding deployer identity on Testnet..." -ForegroundColor Cyan
-stellar keys generate --global orbit-deployer --network testnet --fund 2>$null
+stellar keys generate orbit-deployer --network testnet --fund 2>$null
 
 Write-Host "3. Deploying AgentVault to Stellar Testnet..." -ForegroundColor Cyan
 $contractId = stellar contract deploy `

@@ -90,12 +90,14 @@ orbit-pay/
 
 ## Live Deployment & Verification Artifacts
 
-Verified live on **Stellar Testnet (`stellar:testnet`)**:
+Verified live on **Stellar Testnet (`stellar:testnet`)** & **Protocol 30 (`soroban-sdk v30.1.0`)**:
 
+* **Deployed Soroban `AgentVault` Contract ID:** [`CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V`](https://stellar.expert/explorer/testnet/contract/CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V) ([Inspect in Stellar Lab](https://lab.stellar.org/r/testnet/contract/CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V))
+  * **WASM Upload Tx:** [`63688e50a5bbab3968f6e60c225df03b2c3cff2296d0dd4a4bf6a6b107ee8675`](https://stellar.expert/explorer/testnet/tx/63688e50a5bbab3968f6e60c225df03b2c3cff2296d0dd4a4bf6a6b107ee8675) (`6,282 bytes` optimized)
+  * **Contract Deploy Tx:** [`de41703bf72fc2a65b29623341f63a8098e21f0188a151ffdc2121c2abc3bed4`](https://stellar.expert/explorer/testnet/tx/de41703bf72fc2a65b29623341f63a8098e21f0188a151ffdc2121c2abc3bed4)
 * **Merchant Testnet Account:** [`GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2`](https://stellar.expert/explorer/testnet/account/GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2)
 * **Verified MPP `charge` Settlement (`0.25 XLM`, Ledger `#6333251`, Memo: `mpp_08b78ab130bb01be`):**
   * [`c4c0dc1a83f49510d29e847aa9c9a124b8d9343054668fe0b09596d0aabe491f`](https://stellar.expert/explorer/testnet/tx/c4c0dc1a83f49510d29e847aa9c9a124b8d9343054668fe0b09596d0aabe491f)
 * **Verified MPP `session` Streaming Settlement (`0.10 XLM`, Ledger `#6333256`):**
   * [`dde6037bc481667b0e47c9a572f5a93524258a1136646d5061dfbdc7062319bb`](https://stellar.expert/explorer/testnet/tx/dde6037bc481667b0e47c9a572f5a93524258a1136646d5061dfbdc7062319bb)
-* **Live Hosted Demo URL:** *(Deploy `web/` to Vercel/Cloudflare Pages & `server/` to Render/Railway before final DoraHacks submission)*
-* **Soroban `AgentVault` Contract ID:** *(Optional: deploy `contracts/agent-vault` via `scripts/deploy-contract.ps1` and paste ID here)*
+* **One-Click Cloud Deploy:** Includes `render.yaml`, `Dockerfile`, and `web/vercel.json` for instant public HTTPS hosting.

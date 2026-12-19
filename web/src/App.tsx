@@ -433,6 +433,19 @@ export function App() {
             Settled: <strong>{gateway?.stats.totalSettledXlm ?? '0.0000'} XLM</strong> (
             {gateway?.stats.totalCallsSettled ?? 0} calls)
           </span>
+          {gateway?.vaultContractId && (
+            <span className="pill">
+              Soroban Vault:{' '}
+              <a
+                href={`https://stellar.expert/explorer/testnet/contract/${gateway.vaultContractId}`}
+                target="_blank"
+                rel="noreferrer"
+                className="mono"
+              >
+                {shortKey(gateway.vaultContractId)} <ExternalLink size={11} />
+              </a>
+            </span>
+          )}
         </div>
       </header>
 

@@ -58,7 +58,10 @@ export function createOrbitPayApp(options: CreateAppOptions = {}) {
   const store = new MppGatewayStore();
   const agents = new Map<string, ManagedAgent>();
   let recipientPublicKey = options.recipientPublicKey || process.env.STELLAR_RECIPIENT_PUBLIC_KEY || '';
-  const vaultContractId = options.vaultContractId || process.env.ORBIT_VAULT_CONTRACT_ID || '';
+  const vaultContractId =
+    options.vaultContractId ||
+    process.env.ORBIT_VAULT_CONTRACT_ID ||
+    'CDSSMGAK5VMGIZURMWCR7QTTUIZS3V4VNLKU3TXPQS2IIYTDRW5NQT5V';
 
   const getRecipient = () => {
     if (!recipientPublicKey) {
