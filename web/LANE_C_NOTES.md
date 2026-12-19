@@ -232,3 +232,35 @@ JS bundle. The temporary clone was deleted afterwards. Not tested: the Cloudflar
 **After the deploy:** open the site in an incognito window (no console errors, header shows the merchant, not "Offline"),
 then send the live web address to Isaiah so he can set `CORS_ORIGIN` on the API to exactly that address
 (scheme and host, no path, no trailing slash).
+
+## API wake-up check
+Read only; **no behavior was changed.** Question: Render can put an idle API to sleep, and the first call after sleep can
+take about a minute. What does a visitor see?
+
+How the web app calls the API (all through `web/src/api.ts`):
+- Every call is one `fetch` with **no timeout and no abort signal**: `web/src/api.ts:34` (`res = await fetch(apiUrl(path), init);`).
+  The only limit is the browser's own, so a slow call simply stays pending.
+- **No retry** on action calls. Network failures throw `web/src/api.ts:36` (`Could not reach the API server. Check your connection and try again.`);
+  non-JSON replies throw `web/src/api.ts:21` (`Server returned an unreadable response`).
+- The status poll is the only repeated call: `web/src/App.tsx:47` (`setInterval(fetchGatewayStatus, 8000)`). It does not wait for the
+  previous poll, so during a long wake-up one more pending `/api/status` request is added every 8 s.
+
+What a user sees, in order (assuming the host holds the first request until the API is awake; if it answers early with a 502/503
+page or the connection fails, skip to the offline banner):
+1. Page loads at once (static site). The Merchant pill shows `web/src/App.tsx:278` (`<strong>Booting...</strong>`) and nothing else
+   changes: no explanation, no timer, for as long as the first poll is pending (about a minute).
+2. All buttons that need an agent stay disabled until an agent exists; "1-Click Fund" is clickable. Clicking it while the API sleeps shows
+   `web/src/components/WalletCard.tsx:44` (`? 'Funding via Stellar Friendbot...'`) with every button disabled (busy) until the call ends. There is no
+   cancel and no "still waiting" message.
+3. If a poll fails (early 502/503, dropped connection), the red/amber banner `web/src/App.tsx:318` (`API server offline`) appears with
+   "retrying…" and the pill reads Offline; it clears by itself on the first successful poll. This is accurate but reads like an outage, not a wake-up.
+4. When the API wakes, the pending polls return, the pill shows the merchant address and the banner (if any) disappears.
+
+### Questions
+- **Smallest fix (recommended, text only, one line):** change `web/src/App.tsx:278` from `Booting...` to
+  `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:318` the same way.
+  No logic change, no new state, no new dependency. Needs Glory's OK because it changes visible text.
+- **Next smallest (logic):** give `web/src/api.ts:34` an abort timeout (for example 90 s) so a stuck call ends with a readable message instead of staying pending, and skip a poll while the previous one is still pending (`web/src/App.tsx:47`).
+- **Outside web/ (for Isaiah or Glory):** keep the API warm (an uptime pinger on the server's health endpoint every few minutes, or a plan that does not sleep), and
+  warm it by opening the status URL once before a demo or a judge visit. Not tested here: needs the real Render service.
+
