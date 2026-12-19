@@ -59,4 +59,5 @@ npm run demo:cli
 - Tests mock `fetch` with `vi.stubGlobal`. Never call the live API or Stellar from tests or screenshots.
 - `web/src/` layout: `App.tsx` (state + handlers), `types.ts`, `api.ts`, `format.ts`, `components/` (WalletCard, PolicyCard, EndpointsCard, Inspector, Ledger), each with a `*.test.tsx`.
 - API calls in `App.tsx` go through `requestJson` / `readJson` (`web/src/api.ts`); never call `res.json()` directly. Failed `/api/status` polls drive the "API server offline — retrying…" notice (`pollFailures` state). Test it with `vi.useFakeTimers` and a mocked `fetch`.
+- `web/src/wire.ts` holds pure header decoders (base64url, `WWW-Authenticate`, `Authorization`, `Payment-Receipt`); they never throw (return `null`) and must not import `@orbit-pay/mpp-core`. `components/WireTrace.tsx` prefers the server's `decodedChallenge` / `decodedCredential` / `decodedReceipt` and falls back to decoding the raw header.
 - Only edit `web/` (plus `DEVLOG.md` and `AGENTS.md`). Needs for other lanes go in `web/LANE_C_NOTES.md`.
