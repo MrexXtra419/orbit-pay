@@ -4,3 +4,8 @@ target/
 .env
 *.local
 .DS_Store
+
+# Internal team logs & decisions (local-only, never pushed to public repo)
+DEVLOG.md
+DECISIONS.md
+docs/decisions.md
