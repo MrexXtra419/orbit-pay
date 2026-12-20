@@ -1013,3 +1013,64 @@ summary:focus-visible,
     font-size: 0.7rem;
   }
 }
+
+/* Wallet and Policy cards (day 5, task 4) */
+.balance-row {
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.balance-hero {
+  font-size: var(--text-hero);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .balance-hero {
+    font-size: var(--text-xl);
+  }
+}
+
+.helper-line {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+}
+
+.frozen-line {
+  margin: var(--space-2) 0;
+}
+
+.status-badge {
+  white-space: normal;
+}
+
+.policy-status {
+  margin-bottom: var(--space-3);
+}
+
+.usage-meter {
+  margin-bottom: var(--space-3);
+}
+
+.usage-meter-text {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.over-budget {
+  color: var(--status-error-fg);
+}
+
+.cap-result {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--status-error-fg);
+}
+
+.cap-result:empty {
+  display: none;
+}

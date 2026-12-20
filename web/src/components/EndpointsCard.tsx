@@ -12,12 +12,18 @@ export interface StreamChunk {
   explorerUrl: string;
 }
 
+export interface CapResult {
+  reason: string;
+  spentDelta: number;
+}
+
 interface EndpointsCardProps {
   agent: AgentState | null;
   busy: string | null;
   auditTarget: string;
   auditNetwork: AuditNetwork;
   streamChunks: StreamChunk[];
+  capResult?: CapResult | null;
   onAuditTargetChange: (value: string) => void;
   onAuditNetworkChange: (value: AuditNetwork) => void;
   onRunCall: (endpoint: string, payload: Record<string, unknown>, label: string) => void;
@@ -30,6 +36,7 @@ export function EndpointsCard({
   auditTarget,
   auditNetwork,
   streamChunks,
+  capResult = null,
   onAuditTargetChange,
   onAuditNetworkChange,
   onRunCall,
@@ -142,6 +149,10 @@ export function EndpointsCard({
             <ShieldAlert size={14} />{' '}
             {busy === '/api/ai/deep-audit' ? 'Auditing...' : 'Run Audit / Test Cap'}
           </button>
+          <div role="status" aria-live="polite" data-testid="cap-result" className="cap-result">
+            {capResult &&
+              `Blocked by the spending cap: ${capResult.reason}. ${capResult.spentDelta.toFixed(2)} XLM spent by this call.`}
+          </div>
         </div>
       </div>
 

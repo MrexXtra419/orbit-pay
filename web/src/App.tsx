@@ -6,7 +6,7 @@ import { config } from './config';
 import { shortKey } from './format';
 import { ExplorerLink } from './components/ExplorerLink';
 import { EndpointsCard } from './components/EndpointsCard';
-import type { AuditNetwork, StreamChunk } from './components/EndpointsCard';
+import type { AuditNetwork, CapResult, StreamChunk } from './components/EndpointsCard';
 import { Inspector } from './components/Inspector';
 import type { InspectorTab } from './components/Inspector';
 import { Ledger } from './components/Ledger';
@@ -34,6 +34,8 @@ export function App() {
   // UI-only progress flags for the Try it strip (this session).
   const [paidCallDone, setPaidCallDone] = useState(false);
   const [capTested, setCapTested] = useState(false);
+
+  const [capResult, setCapResult] = useState<CapResult | null>(null);
 
   const [pollFailures, setPollFailures] = useState(0);
 
@@ -147,11 +149,16 @@ export function App() {
 
       if (result.status === 'policy_blocked') {
         setCapTested(true);
+        setCapResult({
+          reason: String(result.reason ?? ''),
+          spentDelta: (result.policy?.spentXlm ?? agent.policy.spentXlm) - agent.policy.spentXlm,
+        });
         setBanner({
           kind: 'error',
           text: `Policy Guard Blocked ${label}: ${result.reason}`,
         });
       } else if (res.ok && result.receipt) {
+        setCapResult(null);
         setPaidCallDone(true);
         setBanner({
           kind: 'success',
@@ -238,6 +245,7 @@ export function App() {
           throw new Error((result as { error?: string }).error || `Stream chunk ${i} failed`);
         }
 
+        setCapResult(null);
         setPaidCallDone(true);
         setStreamChunks((prev) => [
           ...prev,
@@ -361,6 +369,7 @@ export function App() {
             auditTarget={auditTarget}
             auditNetwork={auditNetwork}
             streamChunks={streamChunks}
+            capResult={capResult}
             onAuditTargetChange={setAuditTarget}
             onAuditNetworkChange={setAuditNetwork}
             onRunCall={runSingleCall}

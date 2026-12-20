@@ -1,5 +1,9 @@
 import { RefreshCw, Shield, ShieldAlert, ShieldOff } from 'lucide-react';
+import { meterPercent } from '../meter';
+import { StatusBadge } from './StatusBadge';
 import type { AgentState } from '../types';
+
+export { meterPercent };
 
 interface PolicyCardProps {
   agent: AgentState | null;
@@ -22,6 +26,11 @@ export function PolicyCard({
   onUpdatePolicy,
   onReplay,
 }: PolicyCardProps) {
+  const spent = agent?.policy.spentXlm ?? 0;
+  const budget = agent?.policy.maxSessionBudgetXlm ?? 0;
+  const { pct, over } = meterPercent(spent, budget);
+  const usedText = `${spent.toFixed(2)} of ${budget.toFixed(2)} XLM used`;
+
   return (
     <section className="card">
       <div className="card-header">
@@ -31,6 +40,19 @@ export function PolicyCard({
         <span className={`badge ${agent?.policy.active === false ? 'danger' : 'ok'}`}>
           {agent?.policy.active === false ? 'REVOKED' : 'ENFORCED'}
         </span>
+      </div>
+
+      <div role="status" aria-live="polite" data-testid="policy-status" className="policy-status">
+        {!agent ? (
+          <span className="status-badge status-badge--info">
+            <span className="status-dot" aria-hidden="true" />
+            No agent yet: fund the wallet to set caps.
+          </span>
+        ) : agent.policy.active === false ? (
+          <StatusBadge variant="error">Revoked: all spending by this agent is blocked.</StatusBadge>
+        ) : (
+          <StatusBadge variant="ok">Enforced: calls over the caps are blocked.</StatusBadge>
+        )}
       </div>
 
       <p className="muted" style={{ fontSize: '0.79rem', marginTop: 0 }}>
@@ -85,6 +107,31 @@ export function PolicyCard({
       </div>
 
       {agent && (
+        <div className="usage-meter">
+          <div
+            className="progress-track"
+            role="progressbar"
+            aria-label="Session spend against budget"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+            aria-valuetext={usedText}
+          >
+            <div
+              className={`progress-fill ${pct >= 80 ? 'near-limit' : ''}`}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          <div className="usage-meter-text">
+            <span className="muted">
+              {usedText} ({pct}%)
+            </span>
+            {over && <strong className="over-budget">Over budget</strong>}
+          </div>
+        </div>
+      )}
+
+      {agent && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <button
             type="button"
@@ -102,6 +149,9 @@ export function PolicyCard({
               </>
             )}
           </button>
+          <p className="muted helper-line">
+            Stops this agent from spending at once. Re-enabling lets it spend again within the caps.
+          </p>
 
           <button
             type="button"
