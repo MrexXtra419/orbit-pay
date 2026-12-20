@@ -14,6 +14,12 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
 - Landing check: `web/vercel.json`, `web/src/deployConfig.test.ts` and a `web/.env.example` without an
   onrender.com address are all on `origin/main`, so there was nothing to land.
 
+- Day 4 start: `git fetch` + GitHub read (REST, read only). No open pull requests and no open issues, so there are no review comments to list.
+  PRs 10 and 11 are merged; `origin/main` is `994bfd2`. Session account: `MrexXtra419`, repo `TheHydratedPelicanCoder/orbit-pay`.
+  Baseline on `994bfd2` (Node v22.23.5, npm 10.9.9): `npx -w web tsc -b` exit 0; `npm run build` OK;
+  `npm -w web test` 23 files / 83 tests passed; `npm -w web run check:settings` in sync (4 settings);
+  `npm test` (after build) mpp-core 15/15 pass, server 17/17 pass, 0 failed, 0 skipped.
+
 ## For other lanes
 - **Lane A (contract):** after each redeploy send Musty the new contract ID, the Soroban RPC address and the
   network passphrase (all Testnet). They go into settings 2 to 4 below. No web code change is needed.
@@ -264,3 +270,44 @@ page or the connection fails, skip to the offline banner):
 - **Outside web/ (for Isaiah or Glory):** keep the API warm (an uptime pinger on the server's health endpoint every few minutes, or a plan that does not sleep), and
   warm it by opening the status URL once before a demo or a judge visit. Not tested here: needs the real Render service.
 
+## Judge run-through (day 4)
+Done in a fresh empty folder outside the repo: `git clone --depth 1` of `main` (`994bfd2`), doing only what the root `README.md` says.
+Node v22.23.5, npm 10.9.9, Linux sandbox, no `.env`, no `NODE_ENV`. The clone was deleted and every server stopped afterwards.
+**Sandbox limit (not a project fault):** Node could not resolve `friendbot.stellar.org` (`ENOTFOUND`) and the proxy refused
+`horizon-testnet.stellar.org` (HTTP 403), so every live Testnet step could not run here.
+
+| # | Command (README line) | Exit | Result |
+|---|---|---|---|
+| 1 | `npm install` (README:34) | 0 | 298 packages; npm warns "2 high severity vulnerabilities" |
+| 2 | `npm run dev` (README:35), fresh clone | web up, API crashed | Vite on :5173 answered 200. API died: `ERR_MODULE_NOT_FOUND: node_modules/@orbit-pay/mpp-core/dist/index.js` (from `server/src/index.ts`), so :4020 never listened |
+| 3 | `npm test` (README:50), before any build | 1 | mpp-core 15 pass; server **3 tests, 0 pass, 3 fail** (same missing `dist/index.js`) |
+| 4 | `npm run build` (not in the README; run as a workaround) | 0 | mpp-core, server and web built |
+| 5 | `npm test`, after the build | 0 | mpp-core 15/15, server 17/17 (32 pass, 0 fail, 0 skipped) |
+| 6 | `npm run dev`, after the build | web up, API crashed | `Error: CORS_ORIGIN must be set to explicit origin(s) outside development.` (`server/src/index.ts:66`) |
+| 7 | `NODE_ENV=development npm run dev` | API crashed | tried to provision a merchant via Friendbot, then `TypeError: fetch failed` (`ENOTFOUND friendbot.stellar.org`): sandbox limit |
+| 8 | `NODE_ENV=development STELLAR_RECIPIENT_PUBLIC_KEY=<fake test key> npm run dev` (my workaround) | up | gateway on 0.0.0.0:4020, `/health` returns 200 `{"status":"ok"}` |
+| 9 | Chromium page load of `http://localhost:5173` with #8 running | 0 | title "StroopGate — Stellar MPP (HTTP 402) AI Agent Micropayments", all dashboard buttons present, no console errors, no failed requests |
+| 10 | Click "1-Click Fund Testnet Agent Wallet" | n/a | wallet stays NOT FUNDED (Friendbot blocked here); paid call, stream, cap guard and revoke could not be tested |
+| 11 | `npm run demo:cli` (README:56) | 1 | `ENOTFOUND friendbot.stellar.org` (sandbox limit) |
+
+Not run: `cargo test` and `scripts/deploy-contract.ps1` (README:66-72; no Rust or Windows here), the hosted URLs.
+
+### Findings
+Other lanes (**these stop a judge from running the project, Musty was told**):
+1. **Fresh clone: `npm run dev` leaves the API dead** (README:34-35). `packages/mpp-core/dist/` is not built after `npm install`, and the README never says to run `npm run build`. Owner: Glory (README) and Lane B (`packages/`). Fix options: a root `postinstall` or `predev` that builds mpp-core (`package.json:12`), or add `npm run build` to README:34.
+2. **Fresh clone: `npm test` fails 3 of 3 server tests** (README:50), same cause. After `npm run build`: 32 of 32 pass. Fix: root `package.json:14` (a `pretest` build), or README order.
+3. **API will not start without `.env` or `NODE_ENV=development`** (`server/src/index.ts:66`), but README:21 says it "auto-provisions a Testnet Merchant account on boot if `.env` is omitted". README:32-38 never mentions `.env.example` or `NODE_ENV`. Owner: Glory (README), Lane B (`server/src/index.ts:66,90`).
+4. README:42-46 button names differ from the UI ("Start Stream" vs "Start Live Stream", `web/src/components/EndpointsCard.tsx:93`; "Test Cap Guard" vs "Run Audit / Test Cap", `EndpointsCard.tsx:142`). Owner: Glory (README). I could not check "Run Paid Call (0.25 XLM)" or the revoke button after funding.
+5. README:5 and README:9-11 still say OrbitPay while the page says StroopGate; `render.yaml` and the `@orbit-pay` package names also keep the old name. Owner: Glory.
+6. README:30 gives `Node >= 20` only; web pins 22 (`web/.nvmrc`). Node 22 worked. Minor. Owner: Glory.
+7. README:70-72 offers the contract deploy only as PowerShell (`scripts/deploy-contract.ps1`); no POSIX script. Owner: Lane A (`scripts/`).
+8. README:103 mentions `web/vercel.json` but the live site is Cloudflare Pages; README:93 and :95 cite "10/10 Rust tests" (not verified). Owner: Glory.
+9. README has **no "what is unfinished or mocked" section** (a judging requirement). Ready-to-paste text is under "For other lanes".
+Web-only:
+10. **No web how-to-run**: there was no `web/README.md`, and nothing said what `VITE_API_BASE_URL` does. Fixed by Task 2 (`web/README.md`).
+11. The header showed stray text "fetch failed" when Horizon was unreachable (seen once in the sandbox, maybe a sandbox artifact). Not investigated further; not fixed. Open for a later day.
+12. `web/src/App.tsx:312` says "Live Mainnet Telemetry & On-Chain Account Auditor" next to the Testnet-only claim. Already decided by Glory on day 3 ("Wording for Glory", entry 15: keep). No change.
+
+README checklist (`README.md` on `994bfd2`): what it does present (README:5, 11-23); who it is for partly (README:11, 27, no explicit audience line);
+how to run present but broken on a fresh clone (findings 1-3); one demo command present (`npm run dev`, `npm run demo:cli`) but neither works as written on a fresh clone;
+unfinished or mocked **missing**; contract ID and tx hashes present (README:95-102, not checked on-chain here).
