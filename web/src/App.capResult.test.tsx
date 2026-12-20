@@ -14,6 +14,7 @@ const policy = {
   agentPublicKey: AGENT_KEY, label: 'x', maxPerCallXlm: 0.5, maxSessionBudgetXlm: 2,
   spentXlm: 0, active: true, callsCount: 0, updatedAt: '2025-01-01T00:00:00Z',
 };
+let blockedSpent = 0; // spent reported by the server in the blocked response
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s });
 const receipt = {
   status: 'settled', challengeId: 'c', txHash: 'f'.repeat(64), payer: AGENT_KEY, recipient: 'G',
@@ -22,6 +23,7 @@ const receipt = {
 };
 
 beforeEach(() => {
+  blockedSpent = 0;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -31,7 +33,7 @@ beforeEach(() => {
       if (u.includes('/run')) {
         const body = JSON.parse(String(init?.body));
         if (body.endpoint === '/api/ai/deep-audit')
-          return json({ status: 'policy_blocked', reason: 'Per-call cap exceeded', policy });
+          return json({ status: 'policy_blocked', reason: 'Per-call cap exceeded', policy: { ...policy, spentXlm: blockedSpent } });
         return json({ status: 'settled', data: { content: 'hi' }, receipt, policy });
       }
       return json(status);
@@ -58,4 +60,16 @@ it('blocked 0.80 XLM call shows the cap result line, a settled call clears it', 
   fireEvent.click(screen.getAllByRole('button', { name: /Run Paid Call/ })[0]);
   await screen.findByText(/settled 0.2500000 XLM/);
   expect(region).toBeEmptyDOMElement();
+});
+
+it('the spent amount in the cap result line is the real before/after difference (regression: not hardcoded)', async () => {
+  blockedSpent = 0.05;
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /1-Click Fund Testnet Agent Wallet/i }));
+  await screen.findByText(/Funded real Stellar Testnet agent/);
+  fireEvent.click(screen.getByRole('button', { name: /Run Audit \/ Test Cap/ }));
+  await screen.findByText(/Policy Guard Blocked/);
+  expect(screen.getByTestId('cap-result')).toHaveTextContent(
+    'Blocked by the spending cap: Per-call cap exceeded. 0.05 XLM spent by this call.'
+  );
 });
