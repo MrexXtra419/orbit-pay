@@ -6,6 +6,8 @@ judges and developers who want to evaluate that flow by clicking through it.
 
 ## What the dashboard does
 
+- **Title area**: a one-line explainer, a "Testnet: no real money" badge and a "Try it in 4 steps" strip
+  (fund, paid call, test the cap, verify on Stellar Expert). Steps 1 to 3 tick from real app state; step 4 is a hint.
 - **Header pills**: network (`stellar:testnet`), the merchant account (links to the explorer),
   total settled XLM and call count, and the Soroban vault contract ID when one is known.
   The merchant pill shows `Booting...` at first and `Offline` if the API cannot be reached.

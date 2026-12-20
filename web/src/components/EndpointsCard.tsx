@@ -12,6 +12,13 @@ export interface StreamChunk {
   explorerUrl: string;
 }
 
+export type CallStatus =
+  | { kind: 'idle' }
+  | { kind: 'running' }
+  | { kind: 'success'; label: string; amount?: string }
+  | { kind: 'blocked' }
+  | { kind: 'error'; message: string };
+
 export interface CapResult {
   reason: string;
   spentDelta: number;
@@ -24,10 +31,31 @@ interface EndpointsCardProps {
   auditNetwork: AuditNetwork;
   streamChunks: StreamChunk[];
   capResult?: CapResult | null;
+  callStatus?: CallStatus;
   onAuditTargetChange: (value: string) => void;
   onAuditNetworkChange: (value: AuditNetwork) => void;
   onRunCall: (endpoint: string, payload: Record<string, unknown>, label: string) => void;
   onStream: () => void;
+}
+
+function CallStatusLine({ status }: { status: CallStatus }) {
+  if (status.kind === 'idle') return null;
+  const dot = (
+    <span aria-hidden="true" className="call-status-dot">
+      {'\u25cf'}{' '}
+    </span>
+  );
+  if (status.kind === 'running') return <>{dot}Running: waiting for the API...</>;
+  if (status.kind === 'blocked') {
+    return <>{dot}Blocked: this call stopped at the spending cap. The reason is in the note under the third button.</>;
+  }
+  if (status.kind === 'error') return <>{dot}Failed: {status.message}</>;
+  if (status.amount === undefined) return <>{dot}Done: {status.label} finished.</>;
+  return (
+    <>
+      {dot}Done: {status.label} settled <strong>{status.amount}</strong> XLM.
+    </>
+  );
 }
 
 export function EndpointsCard({
@@ -37,6 +65,7 @@ export function EndpointsCard({
   auditNetwork,
   streamChunks,
   capResult = null,
+  callStatus = { kind: 'idle' },
   onAuditTargetChange,
   onAuditNetworkChange,
   onRunCall,
@@ -68,6 +97,7 @@ export function EndpointsCard({
             type="button"
             className="btn btn-primary btn-full"
             disabled={!agent || busy !== null}
+            aria-busy={busy === '/api/ai/analyze' ? 'true' : undefined}
             onClick={() =>
               onRunCall(
                 '/api/ai/analyze',
@@ -96,6 +126,7 @@ export function EndpointsCard({
             type="button"
             className="btn btn-primary btn-full"
             disabled={!agent || busy !== null}
+            aria-busy={busy === 'stream' ? 'true' : undefined}
             onClick={onStream}
           >
             <Radio size={14} /> {busy === 'stream' ? 'Streaming...' : 'Start Live Stream'}
@@ -138,6 +169,7 @@ export function EndpointsCard({
             type="button"
             className="btn btn-secondary btn-full"
             disabled={!agent || busy !== null}
+            aria-busy={busy === '/api/ai/deep-audit' ? 'true' : undefined}
             onClick={() =>
               onRunCall(
                 '/api/ai/deep-audit',
@@ -154,6 +186,10 @@ export function EndpointsCard({
               `Blocked by the spending cap: ${capResult.reason}. ${capResult.spentDelta.toFixed(2)} XLM spent by this call.`}
           </div>
         </div>
+      </div>
+
+      <div role="status" aria-live="polite" data-testid="call-status" className="call-status">
+        <CallStatusLine status={callStatus} />
       </div>
 
       {streamChunks.length > 0 && (

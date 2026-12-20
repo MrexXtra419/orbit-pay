@@ -3,10 +3,11 @@ import { Activity, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-r
 import { requestJson } from './api';
 import { PRODUCT_NAME } from './brand';
 import { config } from './config';
+import { plainError } from './errors';
 import { shortKey } from './format';
 import { ExplorerLink } from './components/ExplorerLink';
 import { EndpointsCard } from './components/EndpointsCard';
-import type { AuditNetwork, CapResult, StreamChunk } from './components/EndpointsCard';
+import type { AuditNetwork, CallStatus, CapResult, StreamChunk } from './components/EndpointsCard';
 import { Inspector } from './components/Inspector';
 import type { InspectorTab } from './components/Inspector';
 import { Ledger } from './components/Ledger';
@@ -36,6 +37,7 @@ export function App() {
   const [capTested, setCapTested] = useState(false);
 
   const [capResult, setCapResult] = useState<CapResult | null>(null);
+  const [callStatus, setCallStatus] = useState<CallStatus>({ kind: 'idle' });
 
   const [pollFailures, setPollFailures] = useState(0);
 
@@ -112,7 +114,7 @@ export function App() {
               : 'Spending-cap policy updated.',
       });
     } catch (err) {
-      setBanner({ kind: 'error', text: err instanceof Error ? err.message : String(err) });
+      setBanner({ kind: 'error', text: plainError(err instanceof Error ? err.message : String(err)) });
     } finally {
       setBusy(null);
     }
@@ -125,6 +127,7 @@ export function App() {
     }
     setBusy(endpoint);
     setBanner(null);
+    setCallStatus({ kind: 'running' });
     try {
       const { res, data: result } = await requestJson<RunResult>(`/api/agent/${agent.publicKey}/run`, {
         method: 'POST',
@@ -153,6 +156,7 @@ export function App() {
           reason: String(result.reason ?? ''),
           spentDelta: (result.policy?.spentXlm ?? agent.policy.spentXlm) - agent.policy.spentXlm,
         });
+        setCallStatus({ kind: 'blocked' });
         setBanner({
           kind: 'error',
           text: `Policy Guard Blocked ${label}: ${result.reason}`,
@@ -160,16 +164,21 @@ export function App() {
       } else if (res.ok && result.receipt) {
         setCapResult(null);
         setPaidCallDone(true);
+        setCallStatus({ kind: 'success', label, amount: result.receipt.amount });
         setBanner({
           kind: 'success',
           text: `${label} settled ${result.receipt.amount} XLM on Stellar Testnet (Ledger #${result.receipt.ledger ?? 'live'}).`,
         });
       } else {
-        setBanner({ kind: 'error', text: (result as { error?: string }).error || 'Call failed' });
+        const failure = plainError((result as { error?: string }).error || 'Call failed');
+        setCallStatus({ kind: 'error', message: failure });
+        setBanner({ kind: 'error', text: failure });
       }
       await fetchGatewayStatus();
     } catch (err) {
-      setBanner({ kind: 'error', text: err instanceof Error ? err.message : String(err) });
+      const failure = plainError(err instanceof Error ? err.message : String(err));
+      setCallStatus({ kind: 'error', message: failure });
+      setBanner({ kind: 'error', text: failure });
     } finally {
       setBusy(null);
     }
@@ -179,6 +188,7 @@ export function App() {
     if (!agent) return;
     setBusy('replay');
     setBanner(null);
+    setCallStatus({ kind: 'running' });
     try {
       const { res, data } = await requestJson<any>(`/api/agent/${agent.publicKey}/replay-test`, {
         method: 'POST',
@@ -189,12 +199,15 @@ export function App() {
         wireTrace: data.wireTrace,
       });
       setActiveTab('wire');
+      setCallStatus({ kind: 'success', label: 'Duplicate-payment check' });
       setBanner({
         kind: 'success',
         text: `Replay Attack Defeated (HTTP ${data.httpStatus}): ${data.body?.message || 'Duplicate settlement blocked.'}`,
       });
     } catch (err) {
-      setBanner({ kind: 'error', text: err instanceof Error ? err.message : String(err) });
+      const failure = plainError(err instanceof Error ? err.message : String(err));
+      setCallStatus({ kind: 'error', message: failure });
+      setBanner({ kind: 'error', text: failure });
     } finally {
       setBusy(null);
     }
@@ -207,6 +220,9 @@ export function App() {
     }
     setBusy('stream');
     setBanner(null);
+    setCallStatus({ kind: 'running' });
+    let streamTotal = 0;
+    let streamDone = true;
     setStreamChunks([]);
 
     try {
@@ -237,6 +253,8 @@ export function App() {
         if (result.status === 'policy_blocked') {
           setCapTested(true);
           setActiveTab('wire');
+          streamDone = false;
+          setCallStatus({ kind: 'blocked' });
           setBanner({ kind: 'error', text: `Stream stopped at chunk ${i}: ${result.reason}` });
           break;
         }
@@ -245,6 +263,7 @@ export function App() {
           throw new Error((result as { error?: string }).error || `Stream chunk ${i} failed`);
         }
 
+        streamTotal += Number.parseFloat(result.receipt.amount) || 0;
         setCapResult(null);
         setPaidCallDone(true);
         setStreamChunks((prev) => [
@@ -258,8 +277,13 @@ export function App() {
         ]);
         await fetchGatewayStatus();
       }
+      if (streamDone) {
+        setCallStatus({ kind: 'success', label: 'Live Telemetry Stream', amount: streamTotal.toFixed(2) });
+      }
     } catch (err) {
-      setBanner({ kind: 'error', text: err instanceof Error ? err.message : String(err) });
+      const failure = plainError(err instanceof Error ? err.message : String(err));
+      setCallStatus({ kind: 'error', message: failure });
+      setBanner({ kind: 'error', text: failure });
     } finally {
       setBusy(null);
     }
@@ -370,6 +394,7 @@ export function App() {
             auditNetwork={auditNetwork}
             streamChunks={streamChunks}
             capResult={capResult}
+            callStatus={callStatus}
             onAuditTargetChange={setAuditTarget}
             onAuditNetworkChange={setAuditNetwork}
             onRunCall={runSingleCall}

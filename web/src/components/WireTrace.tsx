@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy } from 'lucide-react';
 import type { WireStep } from '../types';
+import { StatusBadge, type StatusVariant } from './StatusBadge';
 import { decodeCredentialHeader, decodeReceiptHeader, parseWwwAuthenticate } from '../wire';
 
 type Json = Record<string, unknown>;
@@ -16,6 +17,15 @@ export function statusClass(status: number | string): string {
   if (n >= 200 && n < 300) return 'status-ok';
   if (n >= 400) return 'status-error';
   return 'status-neutral';
+}
+
+export function badgeVariant(status: number | string): StatusVariant | null {
+  const s = String(status);
+  if (/^\d{3}$/.test(s)) {
+    const n = Number(s);
+    return n === 402 ? '402' : n === 200 ? '200' : n === 409 ? '409' : null;
+  }
+  return /blocked/i.test(s) ? 'warn' : null;
 }
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -116,9 +126,15 @@ function WireStepView({ item, open, onToggle }: { item: WireStep; open: boolean;
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           <span>{item.step}</span>
         </span>
-        <span className={`badge status-badge ${statusClass(item.status)}`} data-testid="status-badge">
-          {String(item.status)}
-        </span>
+        {badgeVariant(item.status) ? (
+          <span className={statusClass(item.status)} data-testid="status-badge">
+            <StatusBadge variant={badgeVariant(item.status)!}>{String(item.status)}</StatusBadge>
+          </span>
+        ) : (
+          <span className={`badge status-badge ${statusClass(item.status)}`} data-testid="status-badge">
+            {String(item.status)}
+          </span>
+        )}
       </button>
       {open && (
         <div className="wire-panel">

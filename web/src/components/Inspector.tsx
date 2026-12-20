@@ -2,6 +2,7 @@ import { PRODUCT_NAME } from '../brand';
 import { useState, type KeyboardEvent } from 'react';
 import { Activity, Check, Code2, Copy, Terminal } from 'lucide-react';
 import type { RunResult } from '../types';
+import { CopyButton } from './CopyButton';
 import { WireTrace } from './WireTrace';
 
 export const SDK_SNIPPET = `import express from 'express';
@@ -86,6 +87,11 @@ export function Inspector({ lastRun, activeTab, onTabChange }: InspectorProps) {
       >
       {activeTab === 'data' && (
         <div>
+          {lastRun?.data && (
+            <div className="output-actions">
+              <CopyButton value={JSON.stringify(lastRun.data, null, 2)} label="API output" />
+            </div>
+          )}
           {!lastRun?.data ? (
             <p className="muted" style={{ fontSize: '0.84rem', margin: 0 }}>
               Run any paid endpoint above to inspect live Stellar Mainnet telemetry, SDEX
