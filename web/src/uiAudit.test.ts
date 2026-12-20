@@ -17,7 +17,7 @@ function findFile(name: string): string | null {
       if (statSync(full).isDirectory()) {
         const hit = walk(full);
         if (hit) return hit;
-      } else if (full.endsWith('/' + name) || full === name) return full;
+      } else if (e === name) return full;
     }
     return null;
   };
