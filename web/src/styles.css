@@ -768,6 +768,8 @@ summary:focus-visible,
 [tabindex]:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
+  /* white gap inside the ring: keeps it visible on the accent button and on navy */
+  box-shadow: 0 0 0 2px #ffffff;
   border-radius: 8px;
 }
 

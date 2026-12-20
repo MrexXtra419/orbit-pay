@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
+
+// Cold-start waits in a loaded parallel run can pass the 1 s default (two one-off flakes seen).
+configure({ asyncUtilTimeout: 4000 });
 
 afterEach(() => cleanup());
 

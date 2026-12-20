@@ -70,7 +70,9 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
   test name reached `main`. Consider adding `npm -w web test` and `npm -w web run check:settings` to the CI workflow.
 - **Server (optional):** `/api/status` already reports `vaultContractId`; keep that field so the web
   settings override stays optional.
-
+- **Glory / Isaiah (found in the day 6 judge dry run, not mine to change).** (1) In a sandbox with no route to `friendbot.stellar.org`, `npm run dev` on `main` starts the web app but the API exits at startup with
+  `Fatal startup error: fetch failed (ENOTFOUND friendbot.stellar.org)` (no `STELLAR_RECIPIENT_PUBLIC_KEY` set, so it asks Friendbot for a merchant account). The README Quick Start does not mention this; one line
+  ("needs internet access to Friendbot, or set `STELLAR_RECIPIENT_PUBLIC_KEY`") would help judges. (2) Server log lines still start with `[OrbitPay]` (old name).
 
 ## Rename sweep (day 3, product name StroopGate)
 Grep used (repo root), count before and after the sweep:
@@ -442,3 +444,8 @@ Tests: `web/src/uiReferences.test.ts` (this section names all three, and says "n
   At 768x800 Run scrolls 19 px after a blocked call (the audit card still ends above the menu). Root cause: status text is not clamped and the padding is not tightened on small phones.
   Options: (1) clamp `.next-status--bad` to 2 lines and tighten padding at <=400 px (about 2 lines of CSS plus a test); (2) shorten the blocked message shown in the box and keep the full text in the red banner;
   (3) accept a small scroll on a 360-wide phone in this one state. Not applied because the rules stop a task after a second checker fail; Musty decides.
+* **Run tab after a stream:** at 360x800 and 390x800 the page scrolls (1021 px document vs 800) once the three stream chunks are listed, because the chunk list adds about 220 px. Calls without a stream fit. Fix idea: give the chunk list its own scroll box like the Activity list.
+* **Success banner can clip:** `.banner-dock .banner` is capped at 56 px, so a 3-line message ("Funded real Stellar Testnet agent ... via Friendbot") is cut at 360 and 390 px wide. It clears after 6 s. Fix idea: raise the cap to about 96 px.
+* **Flaky wait:** `App.sheet.test.tsx` (first test) and `App.desktop.test.tsx` (f) each failed once in a full parallel run (cold start, 1 s default wait); both pass on rerun. Fixed in day 6: `web/src/test/setup.ts` now sets the testing-library async timeout to 4 s (not proven by a test, since the flake is a timing race; watch for a repeat).
+* **Hub check (day 6):** `gh issue view 1 --repo TheHydratedPelicanCoder/studio-hq` failed with `HTTP 403: GitHub GraphQL is not available from Claude Code sessions`. Not read, no workaround tried.
+* **Judge dry run (day 6, Glory's main `52b1849`, empty folder):** clone and `npm install` worked; `npm run dev` served the page on 5173 (HTTP 200); the API on 4020 exited at startup (no Friendbot route in the sandbox, see "For other lanes"). The page loaded (old day 5 look, since main has no day 6 UI) and showed the offline banner. Nothing was clicked.

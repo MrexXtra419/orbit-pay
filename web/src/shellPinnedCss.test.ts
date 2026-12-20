@@ -20,3 +20,10 @@ it('html/body never use overflow-x: hidden (it turns body into a scroll containe
   expect(m).not.toBeNull();
   expect(m![2]).not.toMatch(/overflow(-x)?:\s*hidden/);
 });
+
+it('the focus ring has a white gap so it stays visible on the accent button and on navy', () => {
+  const m = css.match(/a:focus-visible,[^{]*\{([^}]*)\}/);
+  expect(m).not.toBeNull();
+  expect(m![1]).toMatch(/outline:\s*var\(--focus-ring\)/);
+  expect(m![1]).toMatch(/box-shadow:\s*0 0 0 2px #ffffff/);
+});
