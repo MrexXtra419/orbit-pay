@@ -95,3 +95,11 @@ Chronological log of major milestones, architectural decisions, and on-chain ver
 - API wake-up: the Booting pill and offline banner now say the API may take up to a minute (text only).
 - Stellar Expert links (account, contract, tx) are built from API values with `rel="noopener noreferrer"`; no tx hash is shown for vault contract calls (question for Isaiah in the notes).
 - Notes hold a 90-second demo click path with sources, checked by `web/src/demoPath.test.ts`.
+
+## 2026-12-20 Lane C day 5 (web/)
+- UI audit: 10 worst problems for a first-time judge, with file and line, in `web/LANE_C_NOTES.md` "UI audit (day 5)".
+- Shared pieces: spacing, type and status color tokens, reduced motion, 44 px buttons, solid disabled style, `StatusBadge`, `CopyButton`, `ShortId`.
+- Top of the page: explainer, "Testnet: no real money" badge, "Try it in 4 steps" strip (steps 1 to 3 tick from real state, step 4 is a hint).
+- Wallet and Policy cards: hero balance, short key with copy, empty and frozen states, usage meter, status banner, Test Cap result line.
+- Inspector, paid calls, Ledger: status badges in the Wire Trace, copy buttons, running/success/error line with plain error text, Ledger rows become stacked cards under 768 px (fixes the day 4 phone problem).
+- UI patterns are listed in the notes as not confirmed on Mobbin (the connection was refused). Known gaps are logged there too.

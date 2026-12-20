@@ -425,7 +425,8 @@ No brand, text, icon, palette or layout is copied; every element below is built 
 Tests: `web/src/uiReferences.test.ts` (this section names all three, and says "not confirmed on Mobbin").
 
 ## Known gaps after day 5 (logged, not fixed)
-- Phone header (390 px) is tighter per pill but not shorter overall: the explainer and Testnet badge add about as much height as the compaction saves (checker measurement, about 337 px). A 2-column pill grid under 780 px would fix it.
+- Phone header (390 px) is tighter per pill but not clearly shorter: the explainer and Testnet badge add height, and no before-measurement was taken (checkers measured 337 px for the header element and 306 px for `.topbar`). A 2-column pill grid under 780 px would help.
+- On a phone the call status line sits under the third paid-call card, below the fold for the first button (it is still announced by the live region). At exactly 768 px the Ledger is still a table and scrolls sideways inside its box a little; the stacked cards start under 768 px.
 - In the revoked state the helper under the kill-switch button still describes both actions; it could switch text with the state.
 - The Ledger payer shows a short id with copy but no explorer link, because an old Ledger test requires no link in a row without a tx hash.
 - The provision banner shows the raw server error (an old test requires it); other flows map raw network text to plain words (`web/src/errors.ts`).
