@@ -2,15 +2,17 @@
   "name": "orbit-pay",
   "version": "1.0.0",
   "private": true,
-  "description": "OrbitPay — Stellar MPP (HTTP 402) AI Agent Micropayment Gateway & Soroban Spending-Cap Vault",
+  "description": "StroopGate — Stellar MPP (HTTP 402) AI Agent Micropayment Gateway & Soroban Spending-Cap Vault",
   "workspaces": [
     "packages/mpp-core",
     "server",
     "web"
   ],
   "scripts": {
+    "predev": "npm --workspace=packages/mpp-core run build",
     "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --workspace=server run dev\" \"npm --workspace=web run dev\"",
     "build": "npm --workspace=packages/mpp-core run build && npm --workspace=server run build && npm --workspace=web run build",
+    "pretest": "npm --workspace=packages/mpp-core run build",
     "test": "npm --workspace=packages/mpp-core run test && npm --workspace=server run test",
     "demo:cli": "npm --workspace=server run demo:cli"
   },
