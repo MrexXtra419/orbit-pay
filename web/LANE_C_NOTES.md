@@ -21,6 +21,28 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
   `npm test` (after build) mpp-core 15/15 pass, server 17/17 pass, 0 failed, 0 skipped.
 
 ## For other lanes
+- **Glory (root README, ready to paste, from the day 4 judge run-through).** Replace README steps "1. Install & Run" with:
+  ```
+  ### 1. Install & Run
+  Requires Node.js 22 (>= 20 works) and npm.
+  npm install
+  npm run build          # builds packages/mpp-core; the API cannot start without it
+  NODE_ENV=development npm run dev
+  ```
+  (`NODE_ENV=development` is needed because the API refuses to start without explicit `CORS_ORIGIN` and `MPP_SECRET_KEY`;
+  in development it creates a Friendbot-funded Testnet merchant, so the machine must reach `friendbot.stellar.org`.)
+  Use the real button names in "2. Verify": "Start Live Stream", "Run Audit / Test Cap" (`web/src/components/EndpointsCard.tsx:93,142`).
+  Add this section (the README has none; it is a judging requirement):
+  ```
+  ## What is unfinished or mocked
+  - Payments are Stellar Testnet only. Mainnet is read-only (market telemetry and the account auditor).
+  - The web dashboard never signs or holds keys; the API funds and pays for the demo agent.
+  - Gateway state (agents, policies, replay locks) is in memory and resets on restart; the hosted API sleeps when idle
+    and the first call can take about a minute.
+  - Web settings `VITE_SOROBAN_RPC_URL` and `VITE_NETWORK_PASSPHRASE` are reserved and not used by the UI yet.
+  - Tests mock `fetch` and the network; live Testnet flows are verified by hand.
+  ```
+  Also point to `web/README.md` for the dashboard. Lines 5 and 9-11 still say OrbitPay.
 - **Lane A (contract):** after each redeploy send Musty the new contract ID, the Soroban RPC address and the
   network passphrase (all Testnet). They go into settings 2 to 4 below. No web code change is needed.
 - **Lane B (server, no owner yet):** send the live API address. Then set `CORS_ORIGIN` on the API to
