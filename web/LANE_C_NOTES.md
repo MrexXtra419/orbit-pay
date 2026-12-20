@@ -437,7 +437,7 @@ Tests: `web/src/uiReferences.test.ts` (this section names all three, and says "n
 - Mobbin was not reachable, so none of the patterns were confirmed on real screens. Contrast of the focus ring on the blue button gradient was not measured (the ring sits outside the button, offset 2 px).
 
 ## Day 6 blocked items (logged, not fixed)
-- **Task 2 blocked after two checker fails.** Round 1: Run tab overflowed 390x800 and 360x800; banners pushed layout. Round 2 (after the fix round): Run, banners and Home now fit,
+* **Task 2 blocked after two checker fails.** Round 1: Run tab overflowed 390x800 and 360x800; banners pushed layout. Round 2 (after the fix round): Run, banners and Home now fit,
   but at 360x800 Home scrolls the page by 11 px (811 vs 800) after a blocked over-cap call, because the red "Next up" status box wraps to 3 lines (`.next-status--bad`).
   At 768x800 Run scrolls 19 px after a blocked call (the audit card still ends above the menu). Root cause: status text is not clamped and the padding is not tightened on small phones.
   Options: (1) clamp `.next-status--bad` to 2 lines and tighten padding at <=400 px (about 2 lines of CSS plus a test); (2) shorten the blocked message shown in the box and keep the full text in the red banner;
