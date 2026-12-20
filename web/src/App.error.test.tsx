@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -57,7 +57,7 @@ it('keeps last known data and shows offline when a later poll fails', async () =
   expect(screen.getByText(/7 calls/)).toBeInTheDocument();
 });
 
-it('shows a readable error banner when fund returns a non-JSON 502', async () => {
+it('shows a plain-English error banner when fund returns a non-JSON 502 (raw text moved to the Developer tab)', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
@@ -69,9 +69,11 @@ it('shows a readable error banner when fund returns a non-JSON 502', async () =>
   render(<App />);
   await screen.findByText(/7 calls/);
   await userEvent.click(screen.getByRole('button', { name: /1-Click Fund Testnet Agent Wallet/i }));
-  expect(
-    await screen.findByText('Server returned an unreadable response (HTTP 502)')
-  ).toBeInTheDocument();
+  // Day 6: the banner is plain English; the raw server text is on the Developer tab
+  // (see App.provisionError.test.tsx).
+  const alert = await screen.findByRole('alert');
+  expect(await within(alert).findByText(/The API server is not ready yet/)).toBeInTheDocument();
+  expect(alert).not.toHaveTextContent('unreadable response');
 });
 
 it('shows a friendly message when the fund request cannot reach the server', async () => {

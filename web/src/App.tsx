@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Activity, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-react';
 import { requestJson } from './api';
@@ -11,6 +11,8 @@ import { EndpointsCard, PAID_CALL, capTestCall } from './components/EndpointsCar
 import type { AuditNetwork, CallStatus, CapResult, StreamChunk } from './components/EndpointsCard';
 import { Inspector } from './components/Inspector';
 import type { InspectorTab } from './components/Inspector';
+import { ResultSheet } from './components/ResultSheet';
+import type { SheetInfo } from './components/ResultSheet';
 import { Ledger } from './components/Ledger';
 import { NextUpCard } from './components/NextUpCard';
 import { LatestReceipt } from './components/LatestReceipt';
@@ -20,7 +22,7 @@ import { StatusBadge } from './components/StatusBadge';
 import { AppHeader } from './components/AppHeader';
 import { BottomMenu } from './components/BottomMenu';
 import type { Tab } from './components/BottomMenu';
-import type { AgentState, GatewayStatus, RunResult } from './types';
+import type { AgentState, GatewayStatus, RunResult, WireStep } from './types';
 
 
 export function App() {
@@ -38,6 +40,13 @@ export function App() {
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [lastRun, setLastRun] = useState<RunResult | null>(null);
   const [streamChunks, setStreamChunks] = useState<StreamChunk[]>([]);
+  // Developer tab: the trace a newer run replaced, and the raw text of the last failed call.
+  const [previousTrace, setPreviousTrace] = useState<WireStep[] | null>(null);
+  const [serverMessage, setServerMessage] = useState<string | null>(null);
+  const lastRunRef = useRef<RunResult | null>(null);
+  // Result sheet (after a settled call) and the control to give focus back to.
+  const [sheet, setSheet] = useState<SheetInfo | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   // UI-only progress flags for the Try it strip (this session).
   const [paidCallDone, setPaidCallDone] = useState(false);
@@ -73,9 +82,27 @@ export function App() {
     return () => clearInterval(timer);
   }, [fetchGatewayStatus]);
 
+  function recordRun(result: RunResult) {
+    const before = lastRunRef.current;
+    if (before?.wireTrace?.length && result.wireTrace?.length) setPreviousTrace(before.wireTrace);
+    lastRunRef.current = result;
+    setLastRun(result);
+  }
+
+  // The Developer tab keeps raw server text only where plain English replaced it;
+  // an unchanged message is already visible in the banner.
+  function noteServerMessage(raw: string) {
+    setServerMessage(plainError(raw) !== raw ? raw : null);
+  }
+
+  function rememberOpener() {
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+
   async function handleProvisionAgent() {
     setBusy('provision');
     setBanner(null);
+    setServerMessage(null);
     try {
       const { res, data } = await requestJson<any>('/api/agent/provision', {
         method: 'POST',
@@ -96,7 +123,9 @@ export function App() {
       });
       await fetchGatewayStatus();
     } catch (err) {
-      setBanner({ kind: 'error', text: err instanceof Error ? err.message : String(err) });
+      const raw = err instanceof Error ? err.message : String(err);
+      noteServerMessage(raw);
+      setBanner({ kind: 'error', text: plainError(raw) });
     } finally {
       setBusy(null);
     }
@@ -139,6 +168,7 @@ export function App() {
       setBanner({ kind: 'error', text: 'Provision a Testnet Agent Wallet first (Step 1).' });
       return;
     }
+    rememberOpener();
     setBusy(endpoint);
     setBanner(null);
     setCallStatus({ kind: 'running' });
@@ -148,7 +178,7 @@ export function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ endpoint, payload }),
       });
-      setLastRun(result);
+      recordRun(result);
       setActiveTab(result.status === 'policy_blocked' ? 'wire' : 'data');
 
       if (result.policy) {
@@ -183,14 +213,23 @@ export function App() {
           kind: 'success',
           text: `${label} settled ${result.receipt.amount} XLM on Stellar Testnet (Ledger #${result.receipt.ledger ?? 'live'}).`,
         });
+        setSheet({
+          title: `${label} settled`,
+          amount: result.receipt.amount,
+          ledger: result.receipt.ledger ?? 'live',
+          txHash: result.receipt.txHash,
+        });
       } else {
         const failure = plainError((result as { error?: string }).error || 'Call failed');
+        noteServerMessage(String((result as { error?: string }).error || 'Call failed'));
         setCallStatus({ kind: 'error', message: failure });
         setBanner({ kind: 'error', text: failure });
       }
       await fetchGatewayStatus();
     } catch (err) {
-      const failure = plainError(err instanceof Error ? err.message : String(err));
+      const raw = err instanceof Error ? err.message : String(err);
+      noteServerMessage(raw);
+      const failure = plainError(raw);
       setCallStatus({ kind: 'error', message: failure });
       setBanner({ kind: 'error', text: failure });
     } finally {
@@ -208,7 +247,7 @@ export function App() {
         method: 'POST',
       });
       if (!res.ok) throw new Error(data.error || 'Replay test failed');
-      setLastRun({
+      recordRun({
         status: data.status,
         wireTrace: data.wireTrace,
       });
@@ -223,7 +262,9 @@ export function App() {
         text: `Replay Attack Defeated (HTTP ${data.httpStatus}): ${data.body?.message || 'Duplicate settlement blocked.'}`,
       });
     } catch (err) {
-      const failure = plainError(err instanceof Error ? err.message : String(err));
+      const raw = err instanceof Error ? err.message : String(err);
+      noteServerMessage(raw);
+      const failure = plainError(raw);
       setCallStatus({ kind: 'error', message: failure });
       setBanner({ kind: 'error', text: failure });
     } finally {
@@ -236,10 +277,12 @@ export function App() {
       setBanner({ kind: 'error', text: 'Provision a Testnet Agent Wallet first (Step 1).' });
       return;
     }
+    rememberOpener();
     setBusy('stream');
     setBanner(null);
     setCallStatus({ kind: 'running' });
     let streamTotal = 0;
+    let lastReceipt: RunResult['receipt'];
     let streamDone = true;
     setStreamChunks([]);
 
@@ -253,7 +296,7 @@ export function App() {
             payload: { chunkIndex: i },
           }),
         });
-        setLastRun(result);
+        recordRun(result);
 
         if (result.policy) {
           setAgent((prev) =>
@@ -282,6 +325,7 @@ export function App() {
         }
 
         streamTotal += Number.parseFloat(result.receipt.amount) || 0;
+        lastReceipt = result.receipt;
         setCapResult(null);
         setPaidCallDone(true);
         setStreamChunks((prev) => [
@@ -297,9 +341,19 @@ export function App() {
       }
       if (streamDone) {
         setCallStatus({ kind: 'success', label: 'Live Telemetry Stream', amount: streamTotal.toFixed(2) });
+        if (lastReceipt) {
+          setSheet({
+            title: 'Live Telemetry Stream settled',
+            amount: streamTotal.toFixed(2),
+            ledger: lastReceipt.ledger ?? 'live',
+            txHash: lastReceipt.txHash,
+          });
+        }
       }
     } catch (err) {
-      const failure = plainError(err instanceof Error ? err.message : String(err));
+      const raw = err instanceof Error ? err.message : String(err);
+      noteServerMessage(raw);
+      const failure = plainError(raw);
       setCallStatus({ kind: 'error', message: failure });
       setBanner({ kind: 'error', text: failure });
     } finally {
@@ -472,11 +526,21 @@ export function App() {
         {panel(
           'developer',
           'Developer',
-          <Inspector lastRun={lastRun} activeTab={activeTab} onTabChange={setActiveTab} />
+          <Inspector
+            lastRun={lastRun}
+            previousTrace={previousTrace}
+            serverMessage={serverMessage}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+          />
         )}
       </main>
 
       <BottomMenu active={tab} onChange={setTab} />
+
+      {sheet && (
+        <ResultSheet {...sheet} returnFocusTo={openerRef.current} onClose={() => setSheet(null)} />
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { PRODUCT_NAME } from '../brand';
 import { useState, type KeyboardEvent } from 'react';
 import { Activity, Check, Code2, Copy, Terminal } from 'lucide-react';
-import type { RunResult } from '../types';
+import type { RunResult, WireStep } from '../types';
 import { CopyButton } from './CopyButton';
 import { WireTrace } from './WireTrace';
 
@@ -24,19 +24,24 @@ app.post('/api/v1/inference', createMppMiddleware({
 
 export type InspectorTab = 'data' | 'wire' | 'sdk';
 
-const TABS: { id: InspectorTab; label: string; Icon: typeof Activity }[] = [
-  { id: 'data', label: 'Live API Output', Icon: Activity },
-  { id: 'wire', label: 'HTTP 402 Wire Trace', Icon: Terminal },
-  { id: 'sdk', label: '3-Line Developer SDK', Icon: Code2 },
+// `label` is what people see; `name` is the locked accessible name (aria-label).
+const TABS: { id: InspectorTab; label: string; name: string; Icon: typeof Activity }[] = [
+  { id: 'data', label: 'Response', name: 'Live API Output', Icon: Activity },
+  { id: 'wire', label: 'Wire trace', name: 'HTTP 402 Wire Trace', Icon: Terminal },
+  { id: 'sdk', label: 'SDK', name: '3-Line Developer SDK', Icon: Code2 },
 ];
 
 interface InspectorProps {
   lastRun: RunResult | null;
+  /** The trace that the latest run replaced, kept collapsed under the current one. */
+  previousTrace?: WireStep[] | null;
+  /** Raw text from the last failed server call; plain English lives elsewhere. */
+  serverMessage?: string | null;
   activeTab: InspectorTab;
   onTabChange: (tab: InspectorTab) => void;
 }
 
-export function Inspector({ lastRun, activeTab, onTabChange }: InspectorProps) {
+export function Inspector({ lastRun, previousTrace = null, serverMessage = null, activeTab, onTabChange }: InspectorProps) {
   const [copiedSdk, setCopiedSdk] = useState(false);
 
   function handleCopySdk() {
@@ -60,22 +65,23 @@ export function Inspector({ lastRun, activeTab, onTabChange }: InspectorProps) {
   }
 
   return (
-    <section className="card">
-      <div className="tabs" role="tablist" aria-label="Inspector views">
-        {TABS.map(({ id, label, Icon }) => (
+    <section className="card inspector-card">
+      <div className="seg" role="tablist" aria-label="Inspector views">
+        {TABS.map(({ id, label, name, Icon }) => (
           <button
             key={id}
             type="button"
             role="tab"
             id={`inspector-tab-${id}`}
+            aria-label={name}
             aria-controls="inspector-panel"
             aria-selected={activeTab === id}
             tabIndex={activeTab === id ? 0 : -1}
-            className={`tab-btn ${activeTab === id ? 'active' : ''}`}
+            className={`seg-btn ${activeTab === id ? 'active' : ''}`}
             onClick={() => onTabChange(id)}
             onKeyDown={(e) => handleTabKeyDown(e, id)}
           >
-            <Icon size={14} /> {label}
+            <Icon size={14} aria-hidden="true" /> {label}
           </button>
         ))}
       </div>
@@ -191,6 +197,12 @@ export function Inspector({ lastRun, activeTab, onTabChange }: InspectorProps) {
           ) : (
             <WireTrace steps={lastRun.wireTrace} />
           )}
+          {previousTrace && previousTrace.length > 0 && lastRun?.wireTrace?.length ? (
+            <details className="prev-trace">
+              <summary>Previous trace</summary>
+              <WireTrace steps={previousTrace} controls={false} />
+            </details>
+          ) : null}
         </div>
       )}
 
@@ -217,6 +229,16 @@ export function Inspector({ lastRun, activeTab, onTabChange }: InspectorProps) {
         </div>
       )}
       </div>
+
+      {serverMessage && (
+        <div className="server-message">
+          <div className="server-message-top">
+            <span className="server-message-title">Last server message</span>
+            <CopyButton value={serverMessage} label="last server message" />
+          </div>
+          <pre className="mono server-message-text">{serverMessage}</pre>
+        </div>
+      )}
     </section>
   );
 }

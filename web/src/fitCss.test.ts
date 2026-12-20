@@ -71,3 +71,39 @@ it('at 1000px and up the latest receipt is one non-wrapping row', () => {
   expect(r).toMatch(/flex-wrap:\s*nowrap/);
   expect(r).toMatch(/justify-content:\s*space-between/);
 });
+
+// ===== Task 4: Developer tab dark trace card + result sheet =====
+it('the wire trace card is dark navy with navy-muted labels and white text', () => {
+  expect(rule(':root')).toMatch(/--navy:\s*#14183F/i);
+  expect(rule(':root')).toMatch(/--navy-muted:\s*#B7BCE6/i);
+  const card = rule('.trace-dark');
+  expect(card).toMatch(/background:\s*var\(--navy\)/);
+  expect(card).toMatch(/color:\s*#ffffff/i);
+  // The label rules share one grouped selector block.
+  const labels = css.match(/\.trace-dark \.wire-section-title,[^{]*\{([^}]*)\}/);
+  expect(labels, 'missing grouped label rule').not.toBeNull();
+  expect(labels![0]).toContain('.trace-dark .wire-subhead');
+  expect(labels![1]).toMatch(/color:\s*var\(--navy-muted\)/);
+});
+
+it('the result sheet sits above the bottom menu and the header', () => {
+  const z = (sel: string) => Number(rule(sel).match(/z-index:\s*(\d+)/)![1]);
+  expect(z('.sheet-backdrop')).toBeGreaterThan(z('.bottom-menu'));
+  expect(z('.sheet-backdrop')).toBeGreaterThan(z('.app-header'));
+  expect(rule('.sheet-backdrop')).toMatch(/position:\s*fixed/);
+});
+
+it('the result sheet drops its slide animation under prefers-reduced-motion', () => {
+  expect(rule('.result-sheet')).toMatch(/animation:\s*sheet-up/);
+  expect(media('(prefers-reduced-motion: reduce)')).toMatch(/\.result-sheet\s*\{[^}]*animation:\s*none/);
+});
+
+it('the result sheet is a centered dialog of at most 420px from 1000px up', () => {
+  expect(rule('.result-sheet')).toMatch(/max-width:\s*420px/);
+  const wide = media('(min-width: 1000px)');
+  expect(wide).toMatch(/\.sheet-backdrop\s*\{[^}]*align-items:\s*center/);
+});
+
+it('the segmented control is 44px high', () => {
+  expect(rule('.seg-btn')).toMatch(/min-height:\s*44px/);
+});
