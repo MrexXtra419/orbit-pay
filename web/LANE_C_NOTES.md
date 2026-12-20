@@ -19,6 +19,10 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
   Baseline on `994bfd2` (Node v22.23.5, npm 10.9.9): `npx -w web tsc -b` exit 0; `npm run build` OK;
   `npm -w web test` 23 files / 83 tests passed; `npm -w web run check:settings` in sync (4 settings);
   `npm test` (after build) mpp-core 15/15 pass, server 17/17 pass, 0 failed, 0 skipped.
+- Day 5 start: `git fetch` + GitHub read (REST, read only). No open pull requests and no open issues, so no comments to list. PR 12 is merged (`c64fa3d`).
+  `origin/main` moved to `68b14e1` (Glory: root `README.md`, root `package.json`, `server/package.json`, `server/scripts/dev.mjs`; nothing in `web/`).
+  Session account `MrexXtra419`. Baseline on `68b14e1` (Node v22.23.5): `npx -w web tsc -b` exit 0; `npm run build` OK;
+  `npm -w web test` 28 files / 117 tests passed; `npm -w web run check:settings` in sync; `npm test` (after build) mpp-core 15/15, server 17/17, 0 failed, 0 skipped.
 
 ## For other lanes
 - **Glory (root README, ready to paste, from the day 4 judge run-through).** Replace README steps "1. Install & Run" with:
@@ -370,3 +374,32 @@ Every line ends with `[src: ...]`, the file and line (or command) that shows it;
 What is checked and what is not:
 - Checked (command: `npm -w web test`): each screen and message above is covered by a component test with a mocked `fetch` (`App.test.tsx`, `App.wakeup.test.tsx`, `App.vault.test.tsx`, `WalletCard.test.tsx`, `EndpointsCard.test.tsx`, `PolicyCard.test.tsx`, `Ledger.test.tsx`, `Inspector.tabs.test.tsx`, `ExplorerLink.test.tsx`).
 - Not checked: the live site and the live API were not opened from this sandbox (the network refuses `stroopgate.pages.dev` and the Render host). Friendbot and Horizon are also unreachable here, so no live fund, paid call, stream, cap block, replay or revoke was run. The IDs and hashes above were copied from the repo and not looked up on Stellar Expert. Whether the Vault pill shows on the live site depends on `ORBIT_VAULT_CONTRACT_ID` being set on Render (question for Isaiah above). Do a full dry run on the live site before the demo.
+
+## UI audit (day 5)
+Method: `web/dist` served with `vite preview`, Playwright chromium, every `/api/*` call mocked with fake data (nothing added to the repo).
+Seen at 390x844, 768x1024 and 1280x800 in: empty, funded, after a paid call (3 receipts), wire tab, revoked, API offline, policy blocked.
+Screenshots of 390 and 1280 were looked at; 768 was measured only. Not captured: the live stream run, the audit result view, the replay result,
+the SDK tab, and the "Booting..." first-load state (the mock answers at once). No reference site was consulted (Mobbin did not connect).
+Line numbers are for `68b14e1` and will shift as day 5 changes land.
+
+Measured: no page-level horizontal overflow at any width; the only content wider than the screen is the Ledger table at 390 px (542 px wide).
+Every button is 37 to 38 px high (tabs 29, inputs 33, explorer links 19), so none reaches 44 px. Focus ring is visible on all 15 controls tried (2 px, `styles.css:713-731`).
+Contrast: danger text on the elevated card 4.31, REVOKED badge 3.89, disabled primary button 2.01, borders about 1.5 (all below the target); muted text 6.3 to 7.8 (fine).
+There is no `prefers-reduced-motion` rule.
+
+The 10 worst problems for a first-time judge (ranked):
+1. **Ledger "Proof" column is off-screen at 390 px** (the Stellar Expert link, the main proof). Cause: `web/src/components/Ledger.tsx:226-254`, `web/src/styles.css:544-546,555-560`. Fix: stacked cards under 768 px. (Task 5)
+2. **Nothing says what the product is or what to do first**, and four security chips fill 160 to 200 px before any control. Cause: `web/src/App.tsx:242` (subtitle), `:270-285` (chips). Fix: one-line explainer, Testnet badge, 4-step strip, compact chips. (Task 3)
+3. **Empty state misleads**: the Policy card shows a green ENFORCED badge with no agent, the wallet says NOT FUNDED in neutral blue, and many buttons are dim with no reason. Cause: `web/src/components/PolicyCard.tsx:113-115,153,161`, `EndpointsCard.tsx:63,91,133`. Fix: neutral "no agent" badge and one hint line. (Task 4)
+4. **Revoked state is weak**: the wallet still says green TESTNET LIVE, the revoke banner is green, paid-call buttons look unchanged. Cause: `WalletCard.tsx:26-28`, `App.tsx:96-100`, `PolicyCard.tsx:173`. Fix: frozen badge and line, warning-colored banner; button logic unchanged. (Task 4)
+5. **Result of a paid call is out of sight on a phone**: at 390 px the Inspector is about 450 px below the buttons and the banner is at the top. Cause: `App.tsx:318-323` and the order at `:336-358`. Fix: per-call running, success and error lines next to the buttons (aria-live). (Task 5)
+6. **Weak contrast on disabled and secondary controls** (2.01 and about 1.5). Cause: `styles.css:243-246,258-262,345`. Fix: solid muted fill instead of opacity 0.5, stronger input border. (Task 2)
+7. **Badges mean different things in different places and some fail contrast**: blue for NOT FUNDED, ZERO MOCK DATA and wire "blocked" (`WireTrace.tsx:11-19`), REVOKED 3.89. Cause: `styles.css:196-223,628-648`. Fix: one StatusBadge with dot and text, darker danger tint. (Tasks 2 and 5)
+8. **Cramped 390 px header and cards**: pills stack to about 160 px, card titles wrap to 3 lines, the audit placeholder is cut off. Cause: `styles.css:94-99,187-194`, `EndpointsCard.tsx:41-43,112`. Fix: pills in a compact row or grid, icon `flex: none`, shorter title with the detail as a subtitle (titles stay unchanged because tests match them: detail goes in a new line). (Tasks 3 and 4)
+9. **No copy for addresses and no strong Testnet signal**: keys are short links only (`format.ts:1-4`, `WalletCard.tsx:53-55`, `App.tsx:253-259`, `Ledger.tsx:245`). Fix: ShortId with copy and explorer link, Testnet badge. (Tasks 2 and 3)
+10. **Offline state is a plain banner; Fund stays enabled with no hint.** Cause: `App.tsx:313-316`, `WalletCard.tsx:41`. Fix: keep the banner, add a muted line near Fund; no behavior change. (Task 5)
+
+Also seen: touch targets under 44 px everywhere (fix with min-height on the new shared button style in Task 2); no `aria-busy` while a call runs; the meter has an `aria-label` only (`WalletCard.tsx:68`).
+
+Fix order: Task 2 shared pieces (scale, status colors, focus and disabled styles, reduced motion, StatusBadge, CopyButton, ShortId) -> Task 3 top of page (problems 2, 8, 9) ->
+Task 4 Wallet and Policy cards (3, 4, 8) -> Task 5 Inspector, paid calls, Ledger (1, 5, 7, 10).
