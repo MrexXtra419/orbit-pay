@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import { shortKey } from '../format';
+import { ExplorerLink } from './ExplorerLink';
 import type { GatewayStatus } from '../types';
 
 interface LedgerProps {
@@ -41,9 +42,9 @@ export function Ledger({ gateway }: LedgerProps) {
                   <td className="mono">#{r.ledger ?? 'live'}</td>
                   <td className="mono">{shortKey(r.payer)}</td>
                   <td>
-                    <a href={r.explorerUrl} target="_blank" rel="noreferrer" className="mono">
+                    <ExplorerLink kind="tx" value={r.txHash} className="mono">
                       Stellar Expert <ExternalLink size={11} />
-                    </a>
+                    </ExplorerLink>
                   </td>
                 </tr>
               ))}

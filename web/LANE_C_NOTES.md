@@ -14,7 +14,42 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
 - Landing check: `web/vercel.json`, `web/src/deployConfig.test.ts` and a `web/.env.example` without an
   onrender.com address are all on `origin/main`, so there was nothing to land.
 
+- Day 4 start: `git fetch` + GitHub read (REST, read only). No open pull requests and no open issues, so there are no review comments to list.
+  PRs 10 and 11 are merged; `origin/main` is `994bfd2`. Session account: `MrexXtra419`, repo `TheHydratedPelicanCoder/orbit-pay`.
+  Baseline on `994bfd2` (Node v22.23.5, npm 10.9.9): `npx -w web tsc -b` exit 0; `npm run build` OK;
+  `npm -w web test` 23 files / 83 tests passed; `npm -w web run check:settings` in sync (4 settings);
+  `npm test` (after build) mpp-core 15/15 pass, server 17/17 pass, 0 failed, 0 skipped.
+
 ## For other lanes
+- **Glory (root README, ready to paste, from the day 4 judge run-through).** Replace README steps "1. Install & Run" with:
+  ```
+  ### 1. Install & Run
+  Requires Node.js 22 (>= 20 works) and npm.
+  npm install
+  npm run build          # builds packages/mpp-core; the API cannot start without it
+  NODE_ENV=development npm run dev
+  ```
+  (`NODE_ENV=development` is needed because the API refuses to start without explicit `CORS_ORIGIN` and `MPP_SECRET_KEY`;
+  in development it creates a Friendbot-funded Testnet merchant, so the machine must reach `friendbot.stellar.org`.)
+  Use the real button names in "2. Verify": "Start Live Stream", "Run Audit / Test Cap" (`web/src/components/EndpointsCard.tsx:94,142`).
+  Add this section (the README has none; it is a judging requirement):
+  ```
+  ## What is unfinished or mocked
+  - Payments are Stellar Testnet only. Mainnet is read-only (market telemetry and the account auditor).
+  - The web dashboard never signs or holds keys; the API funds and pays for the demo agent.
+  - Gateway state (agents, policies, replay locks) is in memory and resets on restart; the hosted API sleeps when idle
+    and the first call can take about a minute.
+  - Web settings `VITE_SOROBAN_RPC_URL` and `VITE_NETWORK_PASSPHRASE` are reserved and not used by the UI yet.
+  - Tests mock `fetch` and the network; live Testnet flows are verified by hand.
+  ```
+  Also point to `web/README.md` for the dashboard. Lines 5 and 9-11 still say OrbitPay.
+- **Isaiah (Lane B), explorer links (day 4):** the web now builds every Stellar Expert link itself from the raw values the API returns
+  (`merchantPublicKey`, `vaultContractId`, `receipts[].txHash`, stream chunk `txHash`, agent `publicKey`); the API's `explorerUrl` and
+  `merchantExplorerUrl` fields are no longer read by the web (keep or drop them, no web change needed).
+  Questions: (1) The API returns payment tx hashes (`receipts[].txHash`) but **no transaction hash for any vault contract call**, so the page
+  can show none. Will the API return vault tx hashes? Until it does, none are linked or invented. (2) `/api/status` returns `vaultContractId`
+  only if `ORBIT_VAULT_CONTRACT_ID` is set on Render (`render.yaml`, `sync: false`); if it is unset, the Vault pill and its link do not appear
+  on the live site unless `VITE_VAULT_CONTRACT_ID` was set at build time. Please confirm it is set.
 - **Lane A (contract):** after each redeploy send Musty the new contract ID, the Soroban RPC address and the
   network passphrase (all Testnet). They go into settings 2 to 4 below. No web code change is needed.
 - **Lane B (server, no owner yet):** send the live API address. Then set `CORS_ORIGIN` on the API to
@@ -48,7 +83,7 @@ Old matches left in place, with reasons:
 
 Questions for Glory (branding-looking names left unchanged):
 1. The SDK tab shows `import ... from '@orbit-pay/server'`, so users read the old package name in the UI. Keep it (package name unchanged on purpose) or add a note?
-2. `web/src/App.tsx:59` sends the agent label `Orbit Autonomous AI Agent` to the API when funding. It is not shown in the UI today. Rename it?
+2. `web/src/App.tsx:60` sends the agent label `Orbit Autonomous AI Agent` to the API when funding. It is not shown in the UI today. Rename it?
 3. `README.md` still names `@orbit-pay/mpp-core` and `orbit-pay/`; fine if the package and folder names stay.
 
 ## Settings (web/.env.example is the source of truth)
@@ -125,51 +160,51 @@ decisions and the changed line tested by `web/src/wordingDecision.test.ts`).
    - Keep the claim: unchanged, or 'Mainnet Ledger (read-only)'
    - Say Testnet only: Testnet Ledger (only if the API's market brief reads Testnet)
    - Decision: keep — labels a Mainnet ledger number the market brief reads (read-only); no payment or readiness claim.
-4. `web/src/components/EndpointsCard.tsx:41` · text: `<Activity size={17} /> 3. Metered Stellar APIs (Testnet Payments; Mainnet &amp; Testnet Data)`
+4. `web/src/components/EndpointsCard.tsx:42` · text: `<Activity size={17} /> 3. Metered Stellar APIs (Testnet Payments; Mainnet &amp; Testnet Data)`
    - Keep the claim: unchanged, or '3. Metered Stellar APIs (Read-only Mainnet Data, Testnet Payments)'
    - Say Testnet only: 3. Metered Stellar APIs (Testnet Payments; Mainnet & Testnet Data) (applied; the plain 'Testnet Only' version would misstate the Mainnet data)
    - Decision: Testnet-only — sits next to 'Metered' and 'Live Mainnet', so it can read as paid calls on Mainnet. Now says payments are Testnet and only the data is Mainnet. The shorter 'Testnet Only' line was not used because the screen still shows Mainnet data.
-5. `web/src/components/EndpointsCard.tsx:55` · text: `Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX`
+5. `web/src/components/EndpointsCard.tsx:56` · text: `Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX`
    - Keep the claim: unchanged, or 'Reads live Mainnet Horizon ledger throughput (read-only), ...'
    - Say Testnet only: Pulls live Testnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX
    - Decision: keep — describes the read-only Mainnet Horizon read the market brief performs today.
-6. `web/src/components/EndpointsCard.tsx:66` · text: `{ prompt: 'Live Stellar Mainnet throughput & XLM/USDC liquidity' },`
+6. `web/src/components/EndpointsCard.tsx:67` · text: `{ prompt: 'Live Stellar Mainnet throughput & XLM/USDC liquidity' },`
    - Keep the claim: unchanged (text sent to the API as the prompt)
    - Say Testnet only: Live Stellar Testnet throughput & XLM/USDC liquidity
    - Decision: keep — this is the prompt text sent to the API, not a UI claim; changing it would change the request.
-7. `web/src/components/EndpointsCard.tsx:100` · text: `<span className="badge warn">cap test / auditor</span>`
+7. `web/src/components/EndpointsCard.tsx:101` · text: `<span className="badge warn">cap test / auditor</span>`
    - Keep the claim: unchanged
    - Say Testnet only: cap test / Testnet auditor
    - Decision: keep — badge for the auditor view; no payment or readiness claim.
-8. `web/src/components/EndpointsCard.tsx:103` · text: `<h3 style={{ marginTop: 8 }}>On-Chain Account Auditor</h3>`
+8. `web/src/components/EndpointsCard.tsx:104` · text: `<h3 style={{ marginTop: 8 }}>On-Chain Account Auditor</h3>`
    - Keep the claim: unchanged
    - Say Testnet only: Testnet Account Auditor
    - Decision: keep — feature name of the auditor view the app offers today.
-9. `web/src/components/EndpointsCard.tsx:105` · text: `Audits any Stellar <span className="mono">G...</span> address (signers, thresholds,`
+9. `web/src/components/EndpointsCard.tsx:106` · text: `Audits any Stellar <span className="mono">G...</span> address (signers, thresholds,`
    - Keep the claim: unchanged
    - Say Testnet only: Audits any Stellar Testnet G... address (signers, thresholds,
    - Decision: keep — describes what the auditor does today (reads any address).
-10. `web/src/components/EndpointsCard.tsx:110` · text: `aria-label="Stellar address to audit"`
+10. `web/src/components/EndpointsCard.tsx:111` · text: `aria-label="Stellar address to audit"`
    - Keep the claim: unchanged
    - Say Testnet only: Stellar Testnet address to audit
    - Decision: keep — accessibility label for the audit address field; describes the field.
-11. `web/src/components/EndpointsCard.tsx:124` · text: `<option value="stellar:testnet">Audit on Testnet</option>`
+11. `web/src/components/EndpointsCard.tsx:125` · text: `<option value="stellar:testnet">Audit on Testnet</option>`
    - Keep the claim: unchanged
    - Say Testnet only: Audit on Testnet (unchanged)
    - Decision: keep — Testnet option; already accurate.
-12. `web/src/components/EndpointsCard.tsx:125` · text: `<option value="stellar:pubnet">Audit on Mainnet</option>`
+12. `web/src/components/EndpointsCard.tsx:126` · text: `<option value="stellar:pubnet">Audit on Mainnet</option>`
    - Keep the claim: unchanged, or 'Audit on Mainnet (read-only)'
    - Say Testnet only: remove the option (and the pubnet value in the same file)
    - Decision: keep — this is the Mainnet toggle: removing or rewording it would change what the screen does, so it stays and is listed as a question. It is read-only.
-13. `web/src/components/EndpointsCard.tsx:137` · text: `'On-Chain Account Auditor'`
+13. `web/src/components/EndpointsCard.tsx:138` · text: `'On-Chain Account Auditor'`
    - Keep the claim: unchanged
    - Say Testnet only: Testnet Account Auditor
    - Decision: keep — action label passed into the banner text for the auditor view.
-14. `web/src/components/EndpointsCard.tsx:142` · text: `{busy === '/api/ai/deep-audit' ? 'Auditing...' : 'Run Audit / Test Cap'}`
+14. `web/src/components/EndpointsCard.tsx:143` · text: `{busy === '/api/ai/deep-audit' ? 'Auditing...' : 'Run Audit / Test Cap'}`
    - Keep the claim: unchanged
    - Say Testnet only: unchanged (generic verb)
    - Decision: keep — generic verbs for the audit action (progress and button label).
-15. `web/src/App.tsx:312` · text: `<Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor`
+15. `web/src/App.tsx:308` · text: `<Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor`
    - Keep the claim: unchanged, or 'Live Mainnet Telemetry (read-only) & On-Chain Account Auditor'
    - Say Testnet only: Live Testnet Telemetry & Testnet Account Auditor
    - Decision: keep — security-strip chip naming read-only Mainnet telemetry and the auditor feature; no payment, readiness or audited claim. A Testnet-only line would misstate the telemetry source.
@@ -242,25 +277,96 @@ How the web app calls the API (all through `web/src/api.ts`):
   The only limit is the browser's own, so a slow call simply stays pending.
 - **No retry** on action calls. Network failures throw `web/src/api.ts:36` (`Could not reach the API server. Check your connection and try again.`);
   non-JSON replies throw `web/src/api.ts:21` (`Server returned an unreadable response`).
-- The status poll is the only repeated call: `web/src/App.tsx:47` (`setInterval(fetchGatewayStatus, 8000)`). It does not wait for the
+- The status poll is the only repeated call: `web/src/App.tsx:48` (`setInterval(fetchGatewayStatus, 8000)`). It does not wait for the
   previous poll, so during a long wake-up one more pending `/api/status` request is added every 8 s.
 
 What a user sees, in order (assuming the host holds the first request until the API is awake; if it answers early with a 502/503
 page or the connection fails, skip to the offline banner):
-1. Page loads at once (static site). The Merchant pill shows `web/src/App.tsx:278` (`<strong>Booting...</strong>`) and nothing else
-   changes: no explanation, no timer, for as long as the first poll is pending (about a minute).
+1. Page loads at once (static site). The Merchant pill shows `web/src/App.tsx:279` (`<strong>Booting... (the API may take up to a minute to wake up)</strong>`) and nothing else
+   changes (the explanation was added on day 4), no timer, for as long as the first poll is pending (about a minute).
 2. All buttons that need an agent stay disabled until an agent exists; "1-Click Fund" is clickable. Clicking it while the API sleeps shows
-   `web/src/components/WalletCard.tsx:44` (`? 'Funding via Stellar Friendbot...'`) with every button disabled (busy) until the call ends. There is no
+   `web/src/components/WalletCard.tsx:45` (`? 'Funding via Stellar Friendbot...'`) with every button disabled (busy) until the call ends. There is no
    cancel and no "still waiting" message.
-3. If a poll fails (early 502/503, dropped connection), the amber banner `web/src/App.tsx:318` (`API server offline`) appears with
+3. If a poll fails (early 502/503, dropped connection), the amber banner `web/src/App.tsx:314` (`API server offline`) appears with
    "retrying…" and the pill reads Offline; it clears by itself on the first successful poll. This is accurate but reads like an outage, not a wake-up.
 4. When the API wakes, the pending polls return, the pill shows the merchant address and the banner (if any) disappears.
 
 ### Questions
-- **Smallest fix (recommended, text only, one line):** change `web/src/App.tsx:278` from `Booting...` to
-  `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:318` the same way.
+- **Smallest fix (DONE day 4, text only; Glory's OK still wanted because the visible text changed):** change `web/src/App.tsx:279` from `Booting...` to
+  `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:314` the same way.
   No logic change, no new state, no new dependency. Needs Glory's OK because it changes visible text.
-- **Next smallest (logic):** give `web/src/api.ts:34` an abort timeout (for example 90 s) so a stuck call ends with a readable message instead of staying pending, and skip a poll while the previous one is still pending (`web/src/App.tsx:47`).
+- **Next smallest (logic):** give `web/src/api.ts:34` an abort timeout (for example 90 s) so a stuck call ends with a readable message instead of staying pending, and skip a poll while the previous one is still pending (`web/src/App.tsx:48`).
 - **Outside web/ (for Isaiah or Glory):** keep the API warm (an uptime pinger on the server's health endpoint every few minutes, or a plan that does not sleep), and
   warm it by opening the status URL once before a demo or a judge visit. Not tested here: needs the real Render service.
 
+## Judge run-through (day 4)
+Done in a fresh empty folder outside the repo: `git clone --depth 1` of `main` (`994bfd2`), doing only what the root `README.md` says.
+Node v22.23.5, npm 10.9.9, Linux sandbox, no `.env`, no `NODE_ENV`. The clone was deleted and every server stopped afterwards.
+**Sandbox limit (not a project fault):** Node could not resolve `friendbot.stellar.org` (`ENOTFOUND`) and the proxy refused
+`horizon-testnet.stellar.org` (HTTP 403), so every live Testnet step could not run here.
+
+| # | Command (README line) | Exit | Result |
+|---|---|---|---|
+| 1 | `npm install` (README:34) | 0 | 298 packages; npm warns "2 high severity vulnerabilities" |
+| 2 | `npm run dev` (README:35), fresh clone | web up, API crashed | Vite on :5173 answered 200. API died: `ERR_MODULE_NOT_FOUND: node_modules/@orbit-pay/mpp-core/dist/index.js` (from `server/src/index.ts`), so :4020 never listened |
+| 3 | `npm test` (README:50), before any build | 1 | mpp-core 15 pass; server **3 tests, 0 pass, 3 fail** (same missing `dist/index.js`) |
+| 4 | `npm run build` (not in the README; run as a workaround) | 0 | mpp-core, server and web built |
+| 5 | `npm test`, after the build | 0 | mpp-core 15/15, server 17/17 (32 pass, 0 fail, 0 skipped) |
+| 6 | `npm run dev`, after the build | web up, API crashed | `Error: CORS_ORIGIN must be set to explicit origin(s) outside development.` (`server/src/index.ts:66`) |
+| 7 | `NODE_ENV=development npm run dev` | API crashed | tried to provision a merchant via Friendbot, then `TypeError: fetch failed` (`ENOTFOUND friendbot.stellar.org`): sandbox limit |
+| 8 | `NODE_ENV=development STELLAR_RECIPIENT_PUBLIC_KEY=<fake test key> npm run dev` (my workaround) | up | gateway on 0.0.0.0:4020, `/health` returns 200 `{"status":"ok"}` |
+| 9 | Chromium page load of `http://localhost:5173` with #8 running | 0 | title "StroopGate — Stellar MPP (HTTP 402) AI Agent Micropayments", all dashboard buttons present, no console errors, no failed requests |
+| 10 | Click "1-Click Fund Testnet Agent Wallet" | n/a | wallet stays NOT FUNDED (Friendbot blocked here); paid call, stream, cap guard and revoke could not be tested |
+| 11 | `npm run demo:cli` (README:56) | 1 | `ENOTFOUND friendbot.stellar.org` (sandbox limit) |
+
+Not run: `cargo test` and `scripts/deploy-contract.ps1` (README:66-72; no Rust or Windows here), the hosted URLs.
+
+### Findings
+Other lanes (**these stop a judge from running the project, Musty was told**):
+1. **Fresh clone: `npm run dev` leaves the API dead** (README:34-35). `packages/mpp-core/dist/` is not built after `npm install`, and the README never says to run `npm run build`. Owner: Glory (README) and Lane B (`packages/`). Fix options: a root `postinstall` or `predev` that builds mpp-core (`package.json:12`), or add `npm run build` to README:34.
+2. **Fresh clone: `npm test` fails 3 of 3 server tests** (README:50), same cause. After `npm run build`: 32 of 32 pass. Fix: root `package.json:14` (a `pretest` build), or README order.
+3. **API will not start without `.env` or `NODE_ENV=development`** (`server/src/index.ts:66`), but README:21 says it "auto-provisions a Testnet Merchant account on boot if `.env` is omitted". README:32-38 never mentions `.env.example` or `NODE_ENV`. Owner: Glory (README), Lane B (`server/src/index.ts:66,91`).
+4. README:42-46 button names differ from the UI ("Start Stream" vs "Start Live Stream", `web/src/components/EndpointsCard.tsx:94`; "Test Cap Guard" vs "Run Audit / Test Cap", `EndpointsCard.tsx:143`). Owner: Glory (README). I could not check "Run Paid Call (0.25 XLM)" or the revoke button after funding.
+5. README:5 and README:9-11 still say OrbitPay while the page says StroopGate; `render.yaml` and the `@orbit-pay` package names also keep the old name. Owner: Glory.
+6. README:30 gives `Node >= 20` only; web pins 22 (`web/.nvmrc`). Node 22 worked. Minor. Owner: Glory.
+7. README:70-72 offers the contract deploy only as PowerShell (`scripts/deploy-contract.ps1`); no POSIX script. Owner: Lane A (`scripts/`).
+8. README:103 mentions `web/vercel.json` but the live site is Cloudflare Pages; README:93 and :95 cite "10/10 Rust tests" (not verified). Owner: Glory.
+9. README has **no "what is unfinished or mocked" section** (a judging requirement). Ready-to-paste text is under "For other lanes".
+Web-only:
+10. **No web how-to-run**: there was no `web/README.md`, and nothing said what `VITE_API_BASE_URL` does. Fixed by Task 2 (`web/README.md`).
+11. The header showed stray text "fetch failed" when Horizon was unreachable (seen once in the sandbox, maybe a sandbox artifact). Not investigated further; not fixed. Open for a later day.
+12. `web/src/App.tsx:308` says "Live Mainnet Telemetry & On-Chain Account Auditor" next to the Testnet-only claim. Already decided by Glory on day 3 ("Wording for Glory", entry 15: keep). No change.
+
+README checklist (`README.md` on `994bfd2`): what it does present (README:5, 11-23); who it is for partly (README:11, 27, no explicit audience line);
+how to run present but broken on a fresh clone (findings 1-3); one demo command present (`npm run dev`, `npm run demo:cli`) but neither works as written on a fresh clone;
+unfinished or mocked **missing**; contract ID and tx hashes present (README:95-102, not checked on-chain here).
+
+## Explorer links (day 4)
+Every link goes to `https://stellar.expert/explorer/testnet/{account|contract|tx}/<value>` (`web/src/explorer.ts`, rendered by
+`web/src/components/ExplorerLink.tsx`) with `target="_blank"` and `rel="noopener noreferrer"`. Values come only from the API
+(or `VITE_VAULT_CONTRACT_ID` for the contract). An empty value shows `—` and no link. Linked: merchant pill (account), Soroban Vault
+pill (contract), settlement Ledger "Proof" and stream chunk hashes (tx), the agent's public key in the wallet card (account).
+The Inspector and Wire Trace show no hash, contract ID or public key as text, so nothing is linked there.
+Tests: `explorer.test.ts`, `ExplorerLink.test.tsx`, `Ledger.test.tsx`, `WalletCard.test.tsx`, `EndpointsCard.test.tsx`, `App.vault.test.tsx`.
+Open (web-only, not fixed): on a 390 px phone the Ledger table scrolls sideways and the "Proof" (Stellar Expert) column is off-screen until the
+table is scrolled (the Payer column is clipped; the table wrapper already has `overflow-x: auto`). Stream chunk links are visible. A later fix could hide Payer on narrow screens.
+Line references in this file were moved to follow the code (`App.tsx` and `EndpointsCard.tsx` shifted by an import line, `WalletCard.tsx` by one).
+
+## 90-second demo click path (day 4, notes only)
+For the live site `https://stroopgate.pages.dev` (API: `https://orbitpay-mpp-gateway.onrender.com`; both addresses were given by Musty, they are not in the repo).
+Every line ends with `[src: ...]`, the file and line (or command) that shows it; `web/src/demoPath.test.ts` checks the files, the line numbers and that each contract ID or hash exists at the cited line.
+
+- **Before (about 2 minutes earlier):** open `https://orbitpay-mpp-gateway.onrender.com/health` once so the sleeping API wakes up; the first call can take about a minute. [src: `server/src/index.ts:104` (health route), `web/LANE_C_NOTES.md` "API wake-up check"]
+- **0:00 to 0:10:** open the site. Header pills show `stellar:testnet`, the merchant account (a link to Stellar Expert), Settled XLM and the Soroban Vault pill if the API reports a contract. Until the API answers the merchant pill says "Booting... (the API may take up to a minute to wake up)". [src: `web/src/App.tsx:279`]
+- **0:10 to 0:20:** click "1-Click Fund Testnet Agent Wallet" (Friendbot funds a Testnet agent, banner "Funded real Stellar Testnet agent ..."). [src: `web/src/components/WalletCard.tsx:46`, `web/src/App.tsx:71`]
+- **0:20 to 0:35:** click "Run Paid Call" (0.25 XLM). The banner says "... settled 0.25 XLM on Stellar Testnet (Ledger #...)"; the Inspector opens "Live API Output". [src: `web/src/components/EndpointsCard.tsx:52`, `web/src/App.tsx:150`]
+- **0:35 to 0:45:** open the "HTTP 402 Wire Trace" tab (402 challenge, policy check, settlement, receipt), then click "Stellar Expert" in the Settlement Ledger row: the link is built from the tx hash and opens the Testnet transaction in a new tab. [src: `web/src/components/Inspector.tsx:28`, `web/src/components/Ledger.tsx:14`, `web/src/explorer.ts`]
+- **0:45 to 1:00:** click "Start Live Stream" (3 x 0.10 XLM); three chunks appear, each with a verified tx link. [src: `web/src/components/EndpointsCard.tsx:94`, `web/src/components/EndpointsCard.tsx:82`]
+- **1:00 to 1:10:** click "Run Audit / Test Cap" (0.80 XLM, above the 0.50 XLM default cap): the Policy Guard blocks it and nothing is spent. [src: `web/src/components/EndpointsCard.tsx:107`, `web/src/App.tsx:145`]
+- **1:10 to 1:20:** click "Test Replay Attack Defense (409)": the API rejects the reused payment, banner "Replay Attack Defeated (HTTP 409)". It is enabled only after a settled call. [src: `web/src/components/PolicyCard.tsx:114`, `web/src/App.tsx:179`]
+- **1:20 to 1:30:** click "Revoke Agent (Kill-Switch)": banner "Kill-switch activated: Agent spending authority revoked." Then show the Soroban Vault pill and the on-chain IDs below. [src: `web/src/components/PolicyCard.tsx:97`, `web/src/App.tsx:101`]
+- **IDs to show (already in the repo, nothing invented):** vault contract `CAJONEJXXVE64YQCIHJNLYIGIDPGH6OSR4DKGHM4W6IOMYM5OYA5NJMB` [src: `README.md:95`]; contract deploy tx `aee1d82e6d0b46bad8ca7e8879017b419348204b74db6d99c493c6747a96ccc4` [src: `README.md:97`]; merchant account `GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2` [src: `README.md:98`]; `charge` settlement tx `c4c0dc1a83f49510d29e847aa9c9a124b8d9343054668fe0b09596d0aabe491f` [src: `README.md:100`]; `session` settlement tx `dde6037bc481667b0e47c9a572f5a93524258a1136646d5061dfbdc7062319bb` [src: `README.md:102`]. (`DEVLOG.md:81` lists an older contract ID, `CDSSMGAK...`; do not show it.)
+
+What is checked and what is not:
+- Checked (command: `npm -w web test`): each screen and message above is covered by a component test with a mocked `fetch` (`App.test.tsx`, `App.wakeup.test.tsx`, `App.vault.test.tsx`, `WalletCard.test.tsx`, `EndpointsCard.test.tsx`, `PolicyCard.test.tsx`, `Ledger.test.tsx`, `Inspector.tabs.test.tsx`, `ExplorerLink.test.tsx`).
+- Not checked: the live site and the live API were not opened from this sandbox (the network refuses `stroopgate.pages.dev` and the Render host). Friendbot and Horizon are also unreachable here, so no live fund, paid call, stream, cap block, replay or revoke was run. The IDs and hashes above were copied from the repo and not looked up on Stellar Expert. Whether the Vault pill shows on the live site depends on `ORBIT_VAULT_CONTRACT_ID` being set on Render (question for Isaiah above). Do a full dry run on the live site before the demo.

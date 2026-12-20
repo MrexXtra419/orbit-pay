@@ -52,5 +52,37 @@ it('renders a receipt row', () => {
   expect(screen.getByText('chal_test_1')).toBeInTheDocument();
   expect(screen.getByText('0.25 XLM')).toBeInTheDocument();
   expect(screen.getByText('#4242')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /Stellar Expert/ })).toHaveAttribute('href', 'https://example.test/tx/b');
+  const link = screen.getByRole('link', { name: /Stellar Expert/ });
+  expect(link).toHaveAttribute('href', `https://stellar.expert/explorer/testnet/tx/${'b'.repeat(64)}`);
+  expect(link).toHaveAttribute('target', '_blank');
+  expect(link.getAttribute('rel')).toContain('noopener');
+  expect(link.getAttribute('rel')).toContain('noreferrer');
+});
+
+const receipt = (txHash: string) => ({
+  status: 'settled' as const,
+  challengeId: 'chal_x',
+  txHash,
+  payer: 'GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2',
+  recipient: 'GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2',
+  amount: '0.25',
+  asset: 'XLM',
+  network: 'stellar:testnet',
+  ledger: 1,
+  settledAt: '2026-01-01T00:00:00Z',
+  explorerUrl: 'https://example.invalid/x',
+});
+
+it('builds the proof link from txHash, not the API explorerUrl', () => {
+  render(<Ledger gateway={{ ...base, receipts: [receipt('ab'.repeat(32))] }} />);
+  expect(screen.getByRole('link', { name: /Stellar Expert/ })).toHaveAttribute(
+    'href',
+    `https://stellar.expert/explorer/testnet/tx/${'ab'.repeat(32)}`
+  );
+});
+
+it('renders no link and does not crash when txHash is empty', () => {
+  render(<Ledger gateway={{ ...base, receipts: [receipt('')] }} />);
+  expect(screen.getByText('chal_x')).toBeInTheDocument();
+  expect(screen.queryByRole('link')).toBeNull();
 });

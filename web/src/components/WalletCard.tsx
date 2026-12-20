@@ -1,5 +1,6 @@
 import { ExternalLink, Sparkles, Wallet } from 'lucide-react';
 import { shortKey } from '../format';
+import { ExplorerLink } from './ExplorerLink';
 import type { AgentState } from '../types';
 
 interface WalletCardProps {
@@ -49,9 +50,9 @@ export function WalletCard({ agent, busy, onProvision }: WalletCardProps) {
         <div>
           <div className="kv-row">
             <span className="muted">Public Key</span>
-            <a href={agent.explorerUrl} target="_blank" rel="noreferrer" className="mono">
+            <ExplorerLink kind="account" value={agent.publicKey} className="mono">
               {shortKey(agent.publicKey)} <ExternalLink size={11} />
-            </a>
+            </ExplorerLink>
           </div>
           <div className="kv-row">
             <span className="muted">Live Testnet Balance</span>

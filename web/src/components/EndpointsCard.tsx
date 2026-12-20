@@ -1,5 +1,6 @@
 import { Activity, ExternalLink, Play, Radio, ShieldAlert } from 'lucide-react';
 import { shortKey } from '../format';
+import { ExplorerLink } from './ExplorerLink';
 import type { AgentState } from '../types';
 
 export type AuditNetwork = 'stellar:testnet' | 'stellar:pubnet';
@@ -154,9 +155,9 @@ export function EndpointsCard({
               <div>{c.content}</div>
               <div className="muted" style={{ fontSize: '0.72rem', marginTop: 2 }}>
                 Verified Tx:{' '}
-                <a href={c.explorerUrl} target="_blank" rel="noreferrer">
+                <ExplorerLink kind="tx" value={c.txHash}>
                   {shortKey(c.txHash)} <ExternalLink size={10} />
-                </a>
+                </ExplorerLink>
               </div>
             </div>
           ))}

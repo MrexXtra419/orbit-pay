@@ -4,6 +4,7 @@ import { requestJson } from './api';
 import { PRODUCT_NAME } from './brand';
 import { config } from './config';
 import { shortKey } from './format';
+import { ExplorerLink } from './components/ExplorerLink';
 import { EndpointsCard } from './components/EndpointsCard';
 import type { AuditNetwork, StreamChunk } from './components/EndpointsCard';
 import { Inspector } from './components/Inspector';
@@ -269,13 +270,13 @@ export function App() {
           <span className="pill">
             Merchant:{' '}
             {gateway?.merchantPublicKey ? (
-              <a href={gateway.merchantExplorerUrl} target="_blank" rel="noreferrer" className="mono">
+              <ExplorerLink kind="account" value={gateway.merchantPublicKey} className="mono">
                 {shortKey(gateway.merchantPublicKey)} <ExternalLink size={11} />
-              </a>
+              </ExplorerLink>
             ) : pollFailures > 0 ? (
               <strong className="pill-offline">Offline</strong>
             ) : (
-              <strong>Booting...</strong>
+              <strong>Booting... (the API may take up to a minute to wake up)</strong>
             )}
           </span>
           <span className="pill">
@@ -285,14 +286,9 @@ export function App() {
           {vaultContractId && (
             <span className="pill">
               Soroban Vault:{' '}
-              <a
-                href={`https://stellar.expert/explorer/testnet/contract/${vaultContractId}`}
-                target="_blank"
-                rel="noreferrer"
-                className="mono"
-              >
+              <ExplorerLink kind="contract" value={vaultContractId} className="mono">
                 {shortKey(vaultContractId)} <ExternalLink size={11} />
-              </a>
+              </ExplorerLink>
             </span>
           )}
         </div>
@@ -315,7 +311,7 @@ export function App() {
 
       {pollFailures > 0 && (
         <div className="banner offline" role="status">
-          API server offline — retrying…
+          API server offline — retrying… (it may be waking up; this can take up to a minute)
         </div>
       )}
 

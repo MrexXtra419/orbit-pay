@@ -45,7 +45,17 @@ it('shows the funded state with balance and budget usage', () => {
   expect(screen.getByText('4 calls settled')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /GAZKSA\.\.\.BW2WNS2U2|GAZKSA\.\.\./ })).toHaveAttribute(
     'href',
-    agent.explorerUrl
+    `https://stellar.expert/explorer/testnet/account/${agent.publicKey}`
   );
   expect(screen.queryByRole('button', { name: /1-Click Fund/i })).not.toBeInTheDocument();
+});
+
+it('builds the agent link from publicKey, not the API explorerUrl', () => {
+  render(
+    <WalletCard agent={{ ...agent, explorerUrl: 'https://example.invalid/x' }} busy={null} onProvision={vi.fn()} />
+  );
+  const a = screen.getByRole('link', { name: /GAZKSA/ });
+  expect(a).toHaveAttribute('href', `https://stellar.expert/explorer/testnet/account/${agent.publicKey}`);
+  expect(a).toHaveAttribute('target', '_blank');
+  expect(a.getAttribute('rel')).toContain('noopener');
 });
