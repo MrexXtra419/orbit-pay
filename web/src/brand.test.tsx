@@ -35,6 +35,8 @@ it('shows the test name and OrbitPay appears nowhere in the rendered app (all ta
   const { container } = render(<App />);
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('ZetaPay');
   const user = userEvent.setup();
+  // The inspector tabs live on the Developer tab of the app shell.
+  await user.click(screen.getByRole('button', { name: 'Developer' }));
   for (const name of [/Live API Output/, /HTTP 402 Wire Trace/, /3-Line Developer SDK/]) {
     await user.click(screen.getByRole('tab', { name }));
     expect(container.textContent).not.toMatch(/OrbitPay/i);

@@ -46,6 +46,8 @@ it('blocked 0.80 XLM call shows the cap result line, a settled call clears it', 
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /1-Click Fund Testnet Agent Wallet/i }));
   await screen.findByText(/Funded real Stellar Testnet agent/);
+  // The call buttons live on the Run tab of the app shell.
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
   const region = screen.getByTestId('cap-result');
   expect(region).toHaveAttribute('role', 'status');
   expect(region).toHaveAttribute('aria-live', 'polite');
@@ -67,6 +69,8 @@ it('the spent amount in the cap result line is the real before/after difference 
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /1-Click Fund Testnet Agent Wallet/i }));
   await screen.findByText(/Funded real Stellar Testnet agent/);
+  // The call buttons live on the Run tab of the app shell.
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
   fireEvent.click(screen.getByRole('button', { name: /Run Audit \/ Test Cap/ }));
   await screen.findByText(/Policy Guard Blocked/);
   expect(screen.getByTestId('cap-result')).toHaveTextContent(

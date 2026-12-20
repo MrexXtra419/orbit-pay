@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Activity, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-react';
 import { requestJson } from './api';
 import { PRODUCT_NAME } from './brand';
@@ -15,6 +16,9 @@ import { TryItSteps } from './components/TryItSteps';
 import { PolicyCard } from './components/PolicyCard';
 import { WalletCard } from './components/WalletCard';
 import { StatusBadge } from './components/StatusBadge';
+import { AppHeader } from './components/AppHeader';
+import { BottomMenu } from './components/BottomMenu';
+import type { Tab } from './components/BottomMenu';
 import type { AgentState, GatewayStatus, RunResult } from './types';
 
 
@@ -27,6 +31,7 @@ export function App() {
   const [auditTarget, setAuditTarget] = useState('');
   const [auditNetwork, setAuditNetwork] = useState<AuditNetwork>('stellar:testnet');
   const [activeTab, setActiveTab] = useState<InspectorTab>('data');
+  const [tab, setTab] = useState<Tab>('home');
   const [busy, setBusy] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [lastRun, setLastRun] = useState<RunResult | null>(null);
@@ -289,104 +294,116 @@ export function App() {
     }
   }
 
+  const booting = !gateway?.merchantPublicKey && pollFailures === 0;
+  const bootingText = <strong>Booting... (the API may take up to a minute to wake up)</strong>;
+  const panel = (id: Tab, label: string, children: ReactNode) => (
+    <section className="tab-panel" data-tab={id} aria-label={label} hidden={tab !== id}>
+      {children}
+    </section>
+  );
+
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-icon">
-            <Zap size={21} />
+      <AppHeader agent={agent} />
+
+      <main className="app-scroll">
+        {pollFailures > 0 && (
+          <div className="banner offline" role="status">
+            API server offline — retrying… (it may be waking up; this can take up to a minute)
           </div>
-          <div>
-            <h1>
-              {PRODUCT_NAME} <span className="badge">MPP / HTTP 402</span>
-            </h1>
-            <p>Autonomous AI Agent Micropayment Gateway &amp; Soroban Spending-Cap Vault on Stellar</p>
-            <p className="explainer">
-              {PRODUCT_NAME} lets an AI agent pay for API calls with tiny Stellar Testnet payments,
-              under a spending cap. Built for judges and developers: follow the 4 steps below.
-            </p>
+        )}
+        {booting && tab !== 'home' && <div className="banner booting">{bootingText}</div>}
+
+        <div role="status" aria-live="polite">
+          {banner?.kind === 'success' && <div className="banner success">{banner.text}</div>}
+        </div>
+        <div role="alert">
+          {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
+        </div>
+
+        {panel(
+          'home',
+          'Home',
+          <div className="stack">
+            <WalletCard agent={agent} busy={busy} onProvision={handleProvisionAgent} />
+            <TryItSteps fundDone={agent !== null} paidCallDone={paidCallDone} capTested={capTested} />
+            <section className="about-group" aria-labelledby="about-title">
+              <h2 id="about-title" className="about-title">
+                About this demo
+              </h2>
+              <div className="topbar">
+                <div className="brand">
+                  <div className="brand-icon">
+                    <Zap size={21} />
+                  </div>
+                  <div>
+                    <p className="brand-name">
+                      {PRODUCT_NAME} <span className="badge">MPP / HTTP 402</span>
+                    </p>
+                    <p>Autonomous AI Agent Micropayment Gateway &amp; Soroban Spending-Cap Vault on Stellar</p>
+                    <p className="explainer">
+                      {PRODUCT_NAME} lets an AI agent pay for API calls with tiny Stellar Testnet payments,
+                      under a spending cap. Built for judges and developers: follow the 4 steps below.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="status-pills">
+                  <StatusBadge variant="warn">Testnet: no real money</StatusBadge>
+                  <span className="pill">
+                    <span className="dot" />
+                    Network: <strong>stellar:testnet</strong>
+                  </span>
+                  <span className="pill">
+                    Merchant:{' '}
+                    {gateway?.merchantPublicKey ? (
+                      <ExplorerLink kind="account" value={gateway.merchantPublicKey} className="mono">
+                        {shortKey(gateway.merchantPublicKey)} <ExternalLink size={11} />
+                      </ExplorerLink>
+                    ) : pollFailures > 0 ? (
+                      <strong className="pill-offline">Offline</strong>
+                    ) : tab === 'home' ? (
+                      bootingText
+                    ) : (
+                      <strong>…</strong>
+                    )}
+                  </span>
+                  <span className="pill">
+                    Settled: <strong>{gateway?.stats.totalSettledXlm ?? '0.0000'} XLM</strong> (
+                    {gateway?.stats.totalCallsSettled ?? 0} calls)
+                  </span>
+                  {vaultContractId && (
+                    <span className="pill">
+                      Soroban Vault:{' '}
+                      <ExplorerLink kind="contract" value={vaultContractId} className="mono">
+                        {shortKey(vaultContractId)} <ExternalLink size={11} />
+                      </ExplorerLink>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="security-strip">
+                <span className="sec-chip">
+                  <Lock size={13} /> HMAC-SHA256 Signed 402 Challenges
+                </span>
+                <span className="sec-chip">
+                  <ShieldCheck size={13} /> Horizon Memo + Amount + Recipient Verification
+                </span>
+                <span className="sec-chip">
+                  <Shield size={13} /> Single-Use Replay Lock (HTTP 409)
+                </span>
+                <span className="sec-chip">
+                  <Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor
+                </span>
+              </div>
+            </section>
           </div>
-        </div>
+        )}
 
-        <div className="status-pills">
-          <StatusBadge variant="warn">Testnet: no real money</StatusBadge>
-          <span className="pill">
-            <span className="dot" />
-            Network: <strong>stellar:testnet</strong>
-          </span>
-          <span className="pill">
-            Merchant:{' '}
-            {gateway?.merchantPublicKey ? (
-              <ExplorerLink kind="account" value={gateway.merchantPublicKey} className="mono">
-                {shortKey(gateway.merchantPublicKey)} <ExternalLink size={11} />
-              </ExplorerLink>
-            ) : pollFailures > 0 ? (
-              <strong className="pill-offline">Offline</strong>
-            ) : (
-              <strong>Booting... (the API may take up to a minute to wake up)</strong>
-            )}
-          </span>
-          <span className="pill">
-            Settled: <strong>{gateway?.stats.totalSettledXlm ?? '0.0000'} XLM</strong> (
-            {gateway?.stats.totalCallsSettled ?? 0} calls)
-          </span>
-          {vaultContractId && (
-            <span className="pill">
-              Soroban Vault:{' '}
-              <ExplorerLink kind="contract" value={vaultContractId} className="mono">
-                {shortKey(vaultContractId)} <ExternalLink size={11} />
-              </ExplorerLink>
-            </span>
-          )}
-        </div>
-      </header>
-
-      <div className="security-strip">
-        <span className="sec-chip">
-          <Lock size={13} /> HMAC-SHA256 Signed 402 Challenges
-        </span>
-        <span className="sec-chip">
-          <ShieldCheck size={13} /> Horizon Memo + Amount + Recipient Verification
-        </span>
-        <span className="sec-chip">
-          <Shield size={13} /> Single-Use Replay Lock (HTTP 409)
-        </span>
-        <span className="sec-chip">
-          <Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor
-        </span>
-      </div>
-
-      {pollFailures > 0 && (
-        <div className="banner offline" role="status">
-          API server offline — retrying… (it may be waking up; this can take up to a minute)
-        </div>
-      )}
-
-      <div role="status" aria-live="polite">
-        {banner?.kind === 'success' && <div className="banner success">{banner.text}</div>}
-      </div>
-      <div role="alert">
-        {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
-      </div>
-
-      <TryItSteps fundDone={agent !== null} paidCallDone={paidCallDone} capTested={capTested} />
-
-      <div className="grid-main">
-        <div className="stack">
-          <WalletCard agent={agent} busy={busy} onProvision={handleProvisionAgent} />
-          <PolicyCard
-            agent={agent}
-            busy={busy}
-            maxPerCallInput={maxPerCallInput}
-            maxBudgetInput={maxBudgetInput}
-            onMaxPerCallChange={setMaxPerCallInput}
-            onMaxBudgetChange={setMaxBudgetInput}
-            onUpdatePolicy={handleUpdatePolicy}
-            onReplay={handleReplayAttackTest}
-          />
-        </div>
-
-        <div className="stack">
+        {panel(
+          'run',
+          'Run',
           <EndpointsCard
             agent={agent}
             busy={busy}
@@ -400,10 +417,33 @@ export function App() {
             onRunCall={runSingleCall}
             onStream={handleStreamInference}
           />
+        )}
+
+        {panel('activity', 'Activity', <Ledger gateway={gateway} />)}
+
+        {panel(
+          'caps',
+          'Caps',
+          <PolicyCard
+            agent={agent}
+            busy={busy}
+            maxPerCallInput={maxPerCallInput}
+            maxBudgetInput={maxBudgetInput}
+            onMaxPerCallChange={setMaxPerCallInput}
+            onMaxBudgetChange={setMaxBudgetInput}
+            onUpdatePolicy={handleUpdatePolicy}
+            onReplay={handleReplayAttackTest}
+          />
+        )}
+
+        {panel(
+          'developer',
+          'Developer',
           <Inspector lastRun={lastRun} activeTab={activeTab} onTabChange={setActiveTab} />
-          <Ledger gateway={gateway} />
-        </div>
-      </div>
+        )}
+      </main>
+
+      <BottomMenu active={tab} onChange={setTab} />
     </div>
   );
 }

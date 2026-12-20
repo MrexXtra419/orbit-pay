@@ -49,6 +49,8 @@ async function fund() {
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /1-Click Fund Testnet Agent Wallet/i }));
   await screen.findByText(/Funded real Stellar Testnet agent/);
+  // The call buttons live on the Run tab of the app shell.
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
 }
 
 it('call-status goes running -> success and aria-busy is set only while pending', async () => {

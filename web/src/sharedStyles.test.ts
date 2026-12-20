@@ -33,8 +33,8 @@ function hexVar(name: string): string {
   return v;
 }
 
-const CARD = '#0e1423';
-const ELEVATED = '#162036';
+const CARD = '#ffffff';
+const ELEVATED = '#F4F5FA';
 
 describe('shared design tokens', () => {
   it.each(['ok', 'warn', 'error', 'info'])('status %s text has >= 4.5:1 on its tint, card and elevated surface', (s) => {
