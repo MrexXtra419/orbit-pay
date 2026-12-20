@@ -7,12 +7,13 @@ import { config } from './config';
 import { plainError } from './errors';
 import { shortKey } from './format';
 import { ExplorerLink } from './components/ExplorerLink';
-import { EndpointsCard } from './components/EndpointsCard';
+import { EndpointsCard, PAID_CALL, capTestCall } from './components/EndpointsCard';
 import type { AuditNetwork, CallStatus, CapResult, StreamChunk } from './components/EndpointsCard';
 import { Inspector } from './components/Inspector';
 import type { InspectorTab } from './components/Inspector';
 import { Ledger } from './components/Ledger';
-import { TryItSteps } from './components/TryItSteps';
+import { NextUpCard } from './components/NextUpCard';
+import { LatestReceipt } from './components/LatestReceipt';
 import { PolicyCard } from './components/PolicyCard';
 import { WalletCard } from './components/WalletCard';
 import { StatusBadge } from './components/StatusBadge';
@@ -57,6 +58,13 @@ export function App() {
       setPollFailures((n) => n + 1);
     }
   }, []);
+
+  // Success banners clear themselves; error banners stay until the next action.
+  useEffect(() => {
+    if (banner?.kind !== 'success') return;
+    const t = setTimeout(() => setBanner(null), 6000);
+    return () => clearTimeout(t);
+  }, [banner]);
 
   useEffect(() => {
     fetchGatewayStatus();
@@ -294,6 +302,7 @@ export function App() {
     }
   }
 
+  const latestReceipt = gateway?.receipts[0] ?? null;
   const booting = !gateway?.merchantPublicKey && pollFailures === 0;
   const bootingText = <strong>Booting... (the API may take up to a minute to wake up)</strong>;
   const panel = (id: Tab, label: string, children: ReactNode) => (
@@ -314,23 +323,40 @@ export function App() {
         )}
         {booting && tab !== 'home' && <div className="banner booting">{bootingText}</div>}
 
-        <div role="status" aria-live="polite">
-          {banner?.kind === 'success' && <div className="banner success">{banner.text}</div>}
-        </div>
-        <div role="alert">
-          {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
+        <div className="banner-dock">
+          <div role="status" aria-live="polite">
+            {banner?.kind === 'success' && <div className="banner success">{banner.text}</div>}
+          </div>
+          <div role="alert">
+            {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
+          </div>
         </div>
 
         {panel(
           'home',
           'Home',
-          <div className="stack">
+          <div className="stack home-stack">
             <WalletCard agent={agent} busy={busy} onProvision={handleProvisionAgent} />
-            <TryItSteps fundDone={agent !== null} paidCallDone={paidCallDone} capTested={capTested} />
-            <section className="about-group" aria-labelledby="about-title">
-              <h2 id="about-title" className="about-title">
-                About this demo
-              </h2>
+            <NextUpCard
+              fundDone={agent !== null}
+              paidCallDone={paidCallDone}
+              capTested={capTested}
+              busy={busy}
+              callStatus={callStatus}
+              capResult={capResult}
+              latestReceipt={latestReceipt}
+              onFund={handleProvisionAgent}
+              onPaidCall={() => runSingleCall(PAID_CALL.endpoint, { ...PAID_CALL.payload }, PAID_CALL.label)}
+              onCapTest={() => {
+                const c = capTestCall(agent, auditTarget, auditNetwork);
+                runSingleCall(c.endpoint, c.payload, c.label);
+              }}
+              onGoTab={setTab}
+            />
+            <LatestReceipt receipt={latestReceipt} onOpen={() => setTab('activity')} />
+            <details className="about-details">
+              <summary>About this demo</summary>
+              <section className="about-group" aria-label="About this demo">
               <div className="topbar">
                 <div className="brand">
                   <div className="brand-icon">
@@ -397,7 +423,8 @@ export function App() {
                   <Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor
                 </span>
               </div>
-            </section>
+              </section>
+            </details>
           </div>
         )}
 

@@ -1,4 +1,5 @@
 import { Activity, ExternalLink, Play, Radio, ShieldAlert } from 'lucide-react';
+import type { ComponentType } from 'react';
 import { shortKey } from '../format';
 import { ExplorerLink } from './ExplorerLink';
 import type { AgentState } from '../types';
@@ -22,6 +23,22 @@ export type CallStatus =
 export interface CapResult {
   reason: string;
   spentDelta: number;
+}
+
+/** The paid call the Run tab and the Home "Next up" card both use. */
+export const PAID_CALL = {
+  endpoint: '/api/ai/analyze',
+  payload: { prompt: 'Live Stellar Mainnet throughput & XLM/USDC liquidity' },
+  label: 'Live Stellar Market Brief',
+} as const;
+
+/** The over-cap call (0.80 XLM) used to test the spending cap. */
+export function capTestCall(agent: AgentState | null, auditTarget: string, auditNetwork: AuditNetwork) {
+  return {
+    endpoint: '/api/ai/deep-audit',
+    payload: { target: auditTarget || agent?.publicKey, network: auditNetwork },
+    label: 'On-Chain Account Auditor',
+  };
 }
 
 interface EndpointsCardProps {
@@ -71,8 +88,73 @@ export function EndpointsCard({
   onRunCall,
   onStream,
 }: EndpointsCardProps) {
+  const cap = agent?.policy.maxPerCallXlm;
+  const capCall = capTestCall(agent, auditTarget, auditNetwork);
+
+  interface RowDef {
+    key: string;
+    name: string;
+    description: string;
+    intent: string;
+    priceText: string;
+    priceXlm: number;
+    Icon: ComponentType<{ size?: number }>;
+    runLabel: string;
+    busyLabel: string;
+    busyKey: string;
+    variant: 'primary' | 'warn';
+    onRun: () => void;
+  }
+
+  const rows: RowDef[] = [
+    {
+      key: 'brief',
+      name: PAID_CALL.label,
+      description:
+        'Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX orderbook spread.',
+      intent: 'intent: charge',
+      priceText: '0.25 XLM',
+      priceXlm: 0.25,
+      Icon: Play,
+      runLabel: 'Run Paid Call',
+      busyLabel: 'Settling...',
+      busyKey: PAID_CALL.endpoint,
+      variant: 'primary',
+      onRun: () => onRunCall(PAID_CALL.endpoint, { ...PAID_CALL.payload }, PAID_CALL.label),
+    },
+    {
+      key: 'stream',
+      name: 'Live Telemetry Stream',
+      description:
+        'Meters 3 sequential real-time Stellar data chunks—each settled with its own on-chain Testnet tx.',
+      intent: 'intent: session',
+      priceText: '3 × 0.10 XLM',
+      priceXlm: 0.1,
+      Icon: Radio,
+      runLabel: 'Start Live Stream',
+      busyLabel: 'Streaming...',
+      busyKey: 'stream',
+      variant: 'primary',
+      onRun: onStream,
+    },
+    {
+      key: 'cap',
+      name: capCall.label,
+      description: 'Audits any Stellar G... address (signers, thresholds, flags). Exceeds 0.50 XLM default cap!',
+      intent: 'cap test / auditor',
+      priceText: '0.80 XLM',
+      priceXlm: 0.8,
+      Icon: ShieldAlert,
+      runLabel: 'Run Audit / Test Cap',
+      busyLabel: 'Auditing...',
+      busyKey: '/api/ai/deep-audit',
+      variant: 'warn',
+      onRun: () => onRunCall(capCall.endpoint, capCall.payload, capCall.label),
+    },
+  ];
+
   return (
-    <section className="card">
+    <section className="card run-card">
       <div className="card-header">
         <h2 className="card-title">
           <Activity size={17} /> 3. Metered Stellar APIs (Testnet Payments; Mainnet &amp; Testnet Data)
@@ -80,116 +162,73 @@ export function EndpointsCard({
         <span className="badge">ZERO MOCK DATA</span>
       </div>
 
-      <div className="action-grid">
-        <div className="endpoint-card">
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge">intent: charge</span>
-              <span className="price-tag">0.25 XLM</span>
-            </div>
-            <h3 style={{ marginTop: 8 }}>Live Stellar Market Brief</h3>
-            <p>
-              Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX
-              orderbook spread.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-primary btn-full"
-            disabled={!agent || busy !== null}
-            aria-busy={busy === '/api/ai/analyze' ? 'true' : undefined}
-            onClick={() =>
-              onRunCall(
-                '/api/ai/analyze',
-                { prompt: 'Live Stellar Mainnet throughput & XLM/USDC liquidity' },
-                'Live Stellar Market Brief'
-              )
-            }
-          >
-            <Play size={14} /> {busy === '/api/ai/analyze' ? 'Settling...' : 'Run Paid Call'}
-          </button>
-        </div>
-
-        <div className="endpoint-card">
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge">intent: session</span>
-              <span className="price-tag">3 × 0.10 XLM</span>
-            </div>
-            <h3 style={{ marginTop: 8 }}>Live Telemetry Stream</h3>
-            <p>
-              Meters 3 sequential real-time Stellar data chunks—each settled with its own
-              on-chain Testnet tx.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-primary btn-full"
-            disabled={!agent || busy !== null}
-            aria-busy={busy === 'stream' ? 'true' : undefined}
-            onClick={onStream}
-          >
-            <Radio size={14} /> {busy === 'stream' ? 'Streaming...' : 'Start Live Stream'}
-          </button>
-        </div>
-
-        <div className="endpoint-card">
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge warn">cap test / auditor</span>
-              <span className="price-tag">0.80 XLM</span>
-            </div>
-            <h3 style={{ marginTop: 8 }}>On-Chain Account Auditor</h3>
-            <p>
-              Audits any Stellar <span className="mono">G...</span> address (signers, thresholds,
-              flags). Exceeds 0.50 XLM default cap!
-            </p>
-            <div className="field" style={{ marginTop: 8 }}>
-              <input
-                aria-label="Stellar address to audit"
-                placeholder="Paste G... address (defaults to agent)"
-                value={auditTarget}
-                onChange={(e) => onAuditTargetChange(e.target.value)}
-              />
-            </div>
-            <div className="field" style={{ marginTop: 6 }}>
-              <select
-                aria-label="Target network"
-                value={auditNetwork}
-                onChange={(e) =>
-                  onAuditNetworkChange(e.target.value as 'stellar:testnet' | 'stellar:pubnet')
-                }
+      <div className="call-rows" data-testid="call-rows">
+        {rows.map((r) => {
+          const over = cap !== undefined && r.priceXlm > cap;
+          const isBusy = busy === r.busyKey;
+          const accessibleName = isBusy ? r.busyLabel : r.runLabel;
+          return (
+            <div key={r.key} className="call-row">
+              <span className={`call-icon call-icon--${r.variant}`} aria-hidden="true">
+                <r.Icon size={18} />
+              </span>
+              <div className="call-main">
+                <h3 className="call-name">{r.name}</h3>
+                <p className="call-meta">
+                  <span className="price-tag">{r.priceText}</span>
+                  <span className="call-intent">{r.intent}</span>
+                  {over && <span className="over-chip">Over the cap</span>}
+                </p>
+                <p className="call-desc" title={r.description}>
+                  {r.description}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={`run-btn run-btn--${r.variant}`}
+                aria-label={accessibleName}
+                title={accessibleName}
+                disabled={!agent || busy !== null}
+                aria-busy={isBusy ? 'true' : undefined}
+                onClick={r.onRun}
               >
-                <option value="stellar:testnet">Audit on Testnet</option>
-                <option value="stellar:pubnet">Audit on Mainnet</option>
-              </select>
+                <r.Icon size={18} />
+              </button>
             </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary btn-full"
-            disabled={!agent || busy !== null}
-            aria-busy={busy === '/api/ai/deep-audit' ? 'true' : undefined}
-            onClick={() =>
-              onRunCall(
-                '/api/ai/deep-audit',
-                { target: auditTarget || agent?.publicKey, network: auditNetwork },
-                'On-Chain Account Auditor'
-              )
-            }
-          >
-            <ShieldAlert size={14} />{' '}
-            {busy === '/api/ai/deep-audit' ? 'Auditing...' : 'Run Audit / Test Cap'}
-          </button>
-          <div role="status" aria-live="polite" data-testid="cap-result" className="cap-result">
-            {capResult &&
-              `Blocked by the spending cap: ${capResult.reason}. ${capResult.spentDelta.toFixed(2)} XLM spent by this call.`}
-          </div>
-        </div>
+          );
+        })}
       </div>
 
       <div role="status" aria-live="polite" data-testid="call-status" className="call-status">
         <CallStatusLine status={callStatus} />
+      </div>
+
+      <div className="audit-options">
+        <h3 className="audit-options-title">Account check options</h3>
+        <div className="field">
+          <input
+            aria-label="Stellar address to audit"
+            placeholder="Paste G... address (defaults to agent)"
+            value={auditTarget}
+            onChange={(e) => onAuditTargetChange(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <select
+            aria-label="Target network"
+            value={auditNetwork}
+            onChange={(e) =>
+              onAuditNetworkChange(e.target.value as 'stellar:testnet' | 'stellar:pubnet')
+            }
+          >
+            <option value="stellar:testnet">Audit on Testnet</option>
+            <option value="stellar:pubnet">Audit on Mainnet</option>
+          </select>
+        </div>
+        <div role="status" aria-live="polite" data-testid="cap-result" className="cap-result">
+          {capResult &&
+            `Blocked by the spending cap: ${capResult.reason}. ${capResult.spentDelta.toFixed(2)} XLM spent by this call.`}
+        </div>
       </div>
 
       {streamChunks.length > 0 && (
@@ -200,7 +239,7 @@ export function EndpointsCard({
           {streamChunks.map((c) => (
             <div key={c.txHash} className="stream-line">
               <div>{c.content}</div>
-              <div className="muted" style={{ fontSize: '0.72rem', marginTop: 2 }}>
+              <div className="muted" style={{ fontSize: '0.75rem', marginTop: 2 }}>
                 Verified Tx:{' '}
                 <ExplorerLink kind="tx" value={c.txHash}>
                   {shortKey(c.txHash)} <ExternalLink size={10} />
