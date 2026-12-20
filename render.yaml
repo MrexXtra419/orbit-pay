@@ -3,7 +3,7 @@ services:
     name: orbitpay-mpp-gateway
     runtime: node
     plan: free
-    buildCommand: npm ci && npm --workspace=packages/mpp-core run build && npm --workspace=server run build
+    buildCommand: npm ci --include=dev && npm --workspace=packages/mpp-core run build && npm --workspace=server run build
     healthCheckPath: /health
     startCommand: npm --workspace=server run start
     envVars:

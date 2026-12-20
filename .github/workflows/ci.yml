@@ -24,7 +24,7 @@ jobs:
         run: npm ci
       - name: Build all workspaces (mpp-core, server, web)
         run: npm run build
-      - name: Run protocol & security tests
+      - name: Run protocol, server and web tests
         run: npm test
 
   soroban-contract-test:

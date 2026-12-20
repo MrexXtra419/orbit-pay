@@ -13,7 +13,7 @@
     "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --workspace=server run dev\" \"npm --workspace=web run dev\"",
     "build": "npm --workspace=packages/mpp-core run build && npm --workspace=server run build && npm --workspace=web run build",
     "pretest": "npm --workspace=packages/mpp-core run build",
-    "test": "npm --workspace=packages/mpp-core run test && npm --workspace=server run test",
+    "test": "npm --workspace=packages/mpp-core run test && npm --workspace=server run test && npm --workspace=web run test",
     "demo:cli": "npm --workspace=server run demo:cli"
   },
   "devDependencies": {
