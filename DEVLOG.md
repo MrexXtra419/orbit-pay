@@ -1,6 +1,17 @@
-# DEVLOG.md — OrbitPay Build Log (Stellar Hacks: Full Orbit)
+# DEVLOG.md — StroopGate Build Log (Stellar Hacks: Full Orbit)
 
 Chronological log of major milestones, architectural decisions, and on-chain verification artifacts. Teammates: append entries at the top under the current date.
+
+---
+
+## 2026-12-20 — Lead Sync: PRs #10–#13 Merged, Fresh-Clone Judge Fix, DoraHacks BUIDL Live & Decisions
+
+> **5-line handoff snapshot (Lead / Main)**
+> 1. Branch `main` @ `ea72a4e` (0 open PRs).
+> 2. Done: merged PR #10 (`994bfd2`), PR #11 (`ee76867`), PR #12 (`c64fa3d`), PR #13 (`d7bb8e3`); added fresh-clone `predev`/`pretest` + cross-platform `server/scripts/dev.mjs` + judge-ready `README.md` (`68b14e1`); fixed Windows path match in `web/src/uiAudit.test.ts` (`ea72a4e`).
+> 3. DoraHacks BUIDL live & updated to **StroopGate**: `https://dorahacks.io/build/55541` (live site `https://stroopgate.pages.dev`, hardened Soroban contract `CAJONEJXXVE64YQCIHJNLYIGIDPGH6OSR4DKGHM4W6IOMYM5OYA5NJMB`).
+> 4. Decisions locked: (a) keep `"Testnet: no real money"` badge + 4-step strip, (b) keep `web/src/uiAudit.test.ts` (now cross-platform on Windows + Linux), (c) keep read-only Mainnet telemetry & account auditor while all payments stay Testnet-only, (d) UI freeze on Dec 26.
+> 5. Checked: `npm -w web test` 224/224 (47 files), `npm -w web run check:settings` in sync, `npm test` 32/32 (`mpp-core` 15/15, `server` 17/17), `npm run build` OK. NOT TESTED: live phone dry run on `stroopgate.pages.dev` (Musty next) and Isaiah's upcoming CI PR (`npm -w web test` + `check:settings`).
 
 ---
 
