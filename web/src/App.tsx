@@ -10,8 +10,10 @@ import type { AuditNetwork, StreamChunk } from './components/EndpointsCard';
 import { Inspector } from './components/Inspector';
 import type { InspectorTab } from './components/Inspector';
 import { Ledger } from './components/Ledger';
+import { TryItSteps } from './components/TryItSteps';
 import { PolicyCard } from './components/PolicyCard';
 import { WalletCard } from './components/WalletCard';
+import { StatusBadge } from './components/StatusBadge';
 import type { AgentState, GatewayStatus, RunResult } from './types';
 
 
@@ -28,6 +30,10 @@ export function App() {
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [lastRun, setLastRun] = useState<RunResult | null>(null);
   const [streamChunks, setStreamChunks] = useState<StreamChunk[]>([]);
+
+  // UI-only progress flags for the Try it strip (this session).
+  const [paidCallDone, setPaidCallDone] = useState(false);
+  const [capTested, setCapTested] = useState(false);
 
   const [pollFailures, setPollFailures] = useState(0);
 
@@ -140,11 +146,13 @@ export function App() {
       }
 
       if (result.status === 'policy_blocked') {
+        setCapTested(true);
         setBanner({
           kind: 'error',
           text: `Policy Guard Blocked ${label}: ${result.reason}`,
         });
       } else if (res.ok && result.receipt) {
+        setPaidCallDone(true);
         setBanner({
           kind: 'success',
           text: `${label} settled ${result.receipt.amount} XLM on Stellar Testnet (Ledger #${result.receipt.ledger ?? 'live'}).`,
@@ -220,6 +228,7 @@ export function App() {
         }
 
         if (result.status === 'policy_blocked') {
+          setCapTested(true);
           setActiveTab('wire');
           setBanner({ kind: 'error', text: `Stream stopped at chunk ${i}: ${result.reason}` });
           break;
@@ -229,6 +238,7 @@ export function App() {
           throw new Error((result as { error?: string }).error || `Stream chunk ${i} failed`);
         }
 
+        setPaidCallDone(true);
         setStreamChunks((prev) => [
           ...prev,
           {
@@ -259,10 +269,15 @@ export function App() {
               {PRODUCT_NAME} <span className="badge">MPP / HTTP 402</span>
             </h1>
             <p>Autonomous AI Agent Micropayment Gateway &amp; Soroban Spending-Cap Vault on Stellar</p>
+            <p className="explainer">
+              {PRODUCT_NAME} lets an AI agent pay for API calls with tiny Stellar Testnet payments,
+              under a spending cap. Built for judges and developers: follow the 4 steps below.
+            </p>
           </div>
         </div>
 
         <div className="status-pills">
+          <StatusBadge variant="warn">Testnet: no real money</StatusBadge>
           <span className="pill">
             <span className="dot" />
             Network: <strong>stellar:testnet</strong>
@@ -321,6 +336,8 @@ export function App() {
       <div role="alert">
         {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
       </div>
+
+      <TryItSteps fundDone={agent !== null} paidCallDone={paidCallDone} capTested={capTested} />
 
       <div className="grid-main">
         <div className="stack">
