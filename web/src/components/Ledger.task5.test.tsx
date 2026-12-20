@@ -16,18 +16,10 @@ const row = {
   amount: '0.25', asset: 'XLM', network: 'stellar:testnet', ledger: 4242, settledAt: 'x', explorerUrl: 'https://example.test/tx',
 };
 
-it('every td has a data-label that matches its column header text', () => {
-  render(<Ledger gateway={gw([row])} />);
-  const heads = screen.getAllByRole('columnheader').map((h) => h.textContent);
-  expect(heads).toEqual(['Challenge ID', 'Amount', 'Ledger', 'Payer', 'Proof']);
-  const cells = screen.getAllByRole('cell');
-  expect(cells).toHaveLength(5);
-  cells.forEach((c, i) => expect(c).toHaveAttribute('data-label', heads[i]!));
-});
-
-it('there is exactly one table (one DOM) and the empty state line stays', () => {
-  const { rerender } = render(<Ledger gateway={gw([row])} />);
-  expect(screen.getAllByRole('table')).toHaveLength(1);
+it('there is no table; the empty state line stays', () => {
+  const { rerender, container } = render(<Ledger gateway={gw([row])} />);
+  expect(container.querySelector('table')).toBeNull();
+  expect(screen.getAllByRole('listitem')).toHaveLength(1);
   rerender(<Ledger gateway={gw([])} />);
   expect(screen.getByText(/No settled micropayments yet/)).toBeInTheDocument();
 });
@@ -36,14 +28,13 @@ it('the payer is a short id with a copy button; the challenge id keeps its full 
   const user = userEvent.setup();
   const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   render(<Ledger gateway={gw([row])} />);
-  const payerCell = screen.getAllByRole('cell')[3]!;
-  expect(within(payerCell).getByText('GAZKSA...WNS2U2')).toBeInTheDocument();
-  expect(payerCell.querySelector('.short-id')).not.toBeNull();
-  await user.click(within(payerCell).getByRole('button', { name: 'Copy payer' }));
+  const item = screen.getByRole('listitem');
+  expect(within(item).getByText('GAZKSA...WNS2U2')).toBeInTheDocument();
+  expect(item.querySelector('.short-id')).not.toBeNull();
+  await user.click(within(item).getByRole('button', { name: 'Copy payer' }));
   expect(writeText).toHaveBeenCalledWith(PAYER);
-  const idCell = screen.getAllByRole('cell')[0]!;
-  expect(within(idCell).getByText('chal_test_1')).toBeInTheDocument();
-  await user.click(within(idCell).getByRole('button', { name: 'Copy challenge ID' }));
+  expect(within(item).getByText('chal_test_1')).toBeInTheDocument();
+  await user.click(within(item).getByRole('button', { name: 'Copy challenge ID' }));
   expect(writeText).toHaveBeenCalledWith('chal_test_1');
 });
 

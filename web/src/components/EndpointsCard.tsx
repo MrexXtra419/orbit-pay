@@ -114,7 +114,7 @@ export function EndpointsCard({
         'Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX orderbook spread.',
       intent: 'intent: charge',
       priceText: '0.25 XLM',
-      priceXlm: 0.25,
+      priceXlm: PRICES.brief,
       Icon: Play,
       runLabel: 'Run Paid Call',
       busyLabel: 'Settling...',
@@ -129,7 +129,7 @@ export function EndpointsCard({
         'Meters 3 sequential real-time Stellar data chunks—each settled with its own on-chain Testnet tx.',
       intent: 'intent: session',
       priceText: '3 × 0.10 XLM',
-      priceXlm: 0.1,
+      priceXlm: PRICES.stream,
       Icon: Radio,
       runLabel: 'Start Live Stream',
       busyLabel: 'Streaming...',
@@ -143,7 +143,7 @@ export function EndpointsCard({
       description: 'Audits any Stellar G... address (signers, thresholds, flags). Exceeds 0.50 XLM default cap!',
       intent: 'cap test / auditor',
       priceText: '0.80 XLM',
-      priceXlm: 0.8,
+      priceXlm: PRICES.cap,
       Icon: ShieldAlert,
       runLabel: 'Run Audit / Test Cap',
       busyLabel: 'Auditing...',
@@ -252,3 +252,6 @@ export function EndpointsCard({
     </section>
   );
 }
+
+/** Real per-call prices (XLM) of the three paid calls; the Caps ruler reads these. */
+export const PRICES = { brief: 0.25, stream: 0.1, cap: 0.8 } as const;

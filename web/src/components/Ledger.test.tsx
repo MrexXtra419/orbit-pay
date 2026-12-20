@@ -48,7 +48,7 @@ it('renders a receipt row', () => {
     />
   );
   expect(screen.getByText('1 RECEIPTS')).toBeInTheDocument();
-  expect(screen.getByRole('table')).toBeInTheDocument();
+  expect(screen.getByRole('listitem')).toBeInTheDocument();
   expect(screen.getByText('chal_test_1')).toBeInTheDocument();
   expect(screen.getByText('0.25 XLM')).toBeInTheDocument();
   expect(screen.getByText('#4242')).toBeInTheDocument();
@@ -84,5 +84,5 @@ it('builds the proof link from txHash, not the API explorerUrl', () => {
 it('renders no link and does not crash when txHash is empty', () => {
   render(<Ledger gateway={{ ...base, receipts: [receipt('')] }} />);
   expect(screen.getByText('chal_x')).toBeInTheDocument();
-  expect(screen.queryByRole('link')).toBeNull();
+  expect(screen.queryByRole('link', { name: /Stellar Expert/ })).toBeNull();
 });

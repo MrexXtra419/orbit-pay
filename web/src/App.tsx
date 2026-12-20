@@ -34,6 +34,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<InspectorTab>('data');
   const [tab, setTab] = useState<Tab>('home');
   const [busy, setBusy] = useState<string | null>(null);
+  const [replayResult, setReplayResult] = useState<{ httpStatus: number; message: string } | null>(null);
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [lastRun, setLastRun] = useState<RunResult | null>(null);
   const [streamChunks, setStreamChunks] = useState<StreamChunk[]>([]);
@@ -213,6 +214,10 @@ export function App() {
       });
       setActiveTab('wire');
       setCallStatus({ kind: 'success', label: 'Duplicate-payment check' });
+      setReplayResult({
+        httpStatus: Number(data.httpStatus) || 409,
+        message: data.body?.message || 'Duplicate settlement blocked.',
+      });
       setBanner({
         kind: 'success',
         text: `Replay Attack Defeated (HTTP ${data.httpStatus}): ${data.body?.message || 'Duplicate settlement blocked.'}`,
@@ -460,6 +465,7 @@ export function App() {
             onMaxBudgetChange={setMaxBudgetInput}
             onUpdatePolicy={handleUpdatePolicy}
             onReplay={handleReplayAttackTest}
+            replayResult={replayResult}
           />
         )}
 

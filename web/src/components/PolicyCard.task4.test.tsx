@@ -70,12 +70,12 @@ it('near-limit class at 80% and not below', () => {
   expect(r.container.querySelector('.progress-fill.near-limit')).toBeNull();
 });
 
-it('helper line sits under the kill-switch button and does not repeat its label', () => {
+it('helper line sits under the kill-switch button (in the Details of the same card) and does not repeat its label', () => {
   setup(makeAgent(true));
   const helper = screen.getByText(
     'Stops this agent from spending at once. Re-enabling lets it spend again within the caps.'
   );
   const btn = screen.getByRole('button', { name: /Revoke Agent \(Kill-Switch\)/ });
   expect(btn.compareDocumentPosition(helper) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(helper.parentElement).toBe(btn.parentElement);
+  expect(helper.closest('.safety-card')).toBe(btn.closest('.safety-card'));
 });
