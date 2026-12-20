@@ -42,7 +42,7 @@ npm test                        # mpp-core and server tests; run after the build
 Type check only: `npx -w web tsc -b`.
 
 On a fresh clone the API does not start until `packages/mpp-core` is built (`npm run build`), and it also needs
-either a `.env` with `CORS_ORIGIN` and `MPP_SECRET_KEY` or `NODE_ENV=development` (see `server/.env.example`).
+either a `.env` with `CORS_ORIGIN` and `MPP_SECRET_KEY` or `NODE_ENV=development` (see `.env.example` at the repo root).
 Checked on a fresh clone of `main` `994bfd2`; see "Judge run-through" in `LANE_C_NOTES.md`. The dev API also
 needs to reach Friendbot (to fund its merchant) unless `STELLAR_RECIPIENT_PUBLIC_KEY` is set.
 
