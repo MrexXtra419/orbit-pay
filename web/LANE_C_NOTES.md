@@ -31,7 +31,7 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
   ```
   (`NODE_ENV=development` is needed because the API refuses to start without explicit `CORS_ORIGIN` and `MPP_SECRET_KEY`;
   in development it creates a Friendbot-funded Testnet merchant, so the machine must reach `friendbot.stellar.org`.)
-  Use the real button names in "2. Verify": "Start Live Stream", "Run Audit / Test Cap" (`web/src/components/EndpointsCard.tsx:93,142`).
+  Use the real button names in "2. Verify": "Start Live Stream", "Run Audit / Test Cap" (`web/src/components/EndpointsCard.tsx:94,142`).
   Add this section (the README has none; it is a judging requirement):
   ```
   ## What is unfinished or mocked
@@ -43,6 +43,13 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
   - Tests mock `fetch` and the network; live Testnet flows are verified by hand.
   ```
   Also point to `web/README.md` for the dashboard. Lines 5 and 9-11 still say OrbitPay.
+- **Isaiah (Lane B), explorer links (day 4):** the web now builds every Stellar Expert link itself from the raw values the API returns
+  (`merchantPublicKey`, `vaultContractId`, `receipts[].txHash`, stream chunk `txHash`, agent `publicKey`); the API's `explorerUrl` and
+  `merchantExplorerUrl` fields are no longer read by the web (keep or drop them, no web change needed).
+  Questions: (1) The API returns payment tx hashes (`receipts[].txHash`) but **no transaction hash for any vault contract call**, so the page
+  can show none. Will the API return vault tx hashes? Until it does, none are linked or invented. (2) `/api/status` returns `vaultContractId`
+  only if `ORBIT_VAULT_CONTRACT_ID` is set on Render (`render.yaml`, `sync: false`); if it is unset, the Vault pill and its link do not appear
+  on the live site unless `VITE_VAULT_CONTRACT_ID` was set at build time. Please confirm it is set.
 - **Lane A (contract):** after each redeploy send Musty the new contract ID, the Soroban RPC address and the
   network passphrase (all Testnet). They go into settings 2 to 4 below. No web code change is needed.
 - **Lane B (server, no owner yet):** send the live API address. Then set `CORS_ORIGIN` on the API to
@@ -76,7 +83,7 @@ Old matches left in place, with reasons:
 
 Questions for Glory (branding-looking names left unchanged):
 1. The SDK tab shows `import ... from '@orbit-pay/server'`, so users read the old package name in the UI. Keep it (package name unchanged on purpose) or add a note?
-2. `web/src/App.tsx:59` sends the agent label `Orbit Autonomous AI Agent` to the API when funding. It is not shown in the UI today. Rename it?
+2. `web/src/App.tsx:60` sends the agent label `Orbit Autonomous AI Agent` to the API when funding. It is not shown in the UI today. Rename it?
 3. `README.md` still names `@orbit-pay/mpp-core` and `orbit-pay/`; fine if the package and folder names stay.
 
 ## Settings (web/.env.example is the source of truth)
@@ -153,51 +160,51 @@ decisions and the changed line tested by `web/src/wordingDecision.test.ts`).
    - Keep the claim: unchanged, or 'Mainnet Ledger (read-only)'
    - Say Testnet only: Testnet Ledger (only if the API's market brief reads Testnet)
    - Decision: keep — labels a Mainnet ledger number the market brief reads (read-only); no payment or readiness claim.
-4. `web/src/components/EndpointsCard.tsx:41` · text: `<Activity size={17} /> 3. Metered Stellar APIs (Testnet Payments; Mainnet &amp; Testnet Data)`
+4. `web/src/components/EndpointsCard.tsx:42` · text: `<Activity size={17} /> 3. Metered Stellar APIs (Testnet Payments; Mainnet &amp; Testnet Data)`
    - Keep the claim: unchanged, or '3. Metered Stellar APIs (Read-only Mainnet Data, Testnet Payments)'
    - Say Testnet only: 3. Metered Stellar APIs (Testnet Payments; Mainnet & Testnet Data) (applied; the plain 'Testnet Only' version would misstate the Mainnet data)
    - Decision: Testnet-only — sits next to 'Metered' and 'Live Mainnet', so it can read as paid calls on Mainnet. Now says payments are Testnet and only the data is Mainnet. The shorter 'Testnet Only' line was not used because the screen still shows Mainnet data.
-5. `web/src/components/EndpointsCard.tsx:55` · text: `Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX`
+5. `web/src/components/EndpointsCard.tsx:56` · text: `Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX`
    - Keep the claim: unchanged, or 'Reads live Mainnet Horizon ledger throughput (read-only), ...'
    - Say Testnet only: Pulls live Testnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX
    - Decision: keep — describes the read-only Mainnet Horizon read the market brief performs today.
-6. `web/src/components/EndpointsCard.tsx:66` · text: `{ prompt: 'Live Stellar Mainnet throughput & XLM/USDC liquidity' },`
+6. `web/src/components/EndpointsCard.tsx:67` · text: `{ prompt: 'Live Stellar Mainnet throughput & XLM/USDC liquidity' },`
    - Keep the claim: unchanged (text sent to the API as the prompt)
    - Say Testnet only: Live Stellar Testnet throughput & XLM/USDC liquidity
    - Decision: keep — this is the prompt text sent to the API, not a UI claim; changing it would change the request.
-7. `web/src/components/EndpointsCard.tsx:100` · text: `<span className="badge warn">cap test / auditor</span>`
+7. `web/src/components/EndpointsCard.tsx:101` · text: `<span className="badge warn">cap test / auditor</span>`
    - Keep the claim: unchanged
    - Say Testnet only: cap test / Testnet auditor
    - Decision: keep — badge for the auditor view; no payment or readiness claim.
-8. `web/src/components/EndpointsCard.tsx:103` · text: `<h3 style={{ marginTop: 8 }}>On-Chain Account Auditor</h3>`
+8. `web/src/components/EndpointsCard.tsx:104` · text: `<h3 style={{ marginTop: 8 }}>On-Chain Account Auditor</h3>`
    - Keep the claim: unchanged
    - Say Testnet only: Testnet Account Auditor
    - Decision: keep — feature name of the auditor view the app offers today.
-9. `web/src/components/EndpointsCard.tsx:105` · text: `Audits any Stellar <span className="mono">G...</span> address (signers, thresholds,`
+9. `web/src/components/EndpointsCard.tsx:106` · text: `Audits any Stellar <span className="mono">G...</span> address (signers, thresholds,`
    - Keep the claim: unchanged
    - Say Testnet only: Audits any Stellar Testnet G... address (signers, thresholds,
    - Decision: keep — describes what the auditor does today (reads any address).
-10. `web/src/components/EndpointsCard.tsx:110` · text: `aria-label="Stellar address to audit"`
+10. `web/src/components/EndpointsCard.tsx:111` · text: `aria-label="Stellar address to audit"`
    - Keep the claim: unchanged
    - Say Testnet only: Stellar Testnet address to audit
    - Decision: keep — accessibility label for the audit address field; describes the field.
-11. `web/src/components/EndpointsCard.tsx:124` · text: `<option value="stellar:testnet">Audit on Testnet</option>`
+11. `web/src/components/EndpointsCard.tsx:125` · text: `<option value="stellar:testnet">Audit on Testnet</option>`
    - Keep the claim: unchanged
    - Say Testnet only: Audit on Testnet (unchanged)
    - Decision: keep — Testnet option; already accurate.
-12. `web/src/components/EndpointsCard.tsx:125` · text: `<option value="stellar:pubnet">Audit on Mainnet</option>`
+12. `web/src/components/EndpointsCard.tsx:126` · text: `<option value="stellar:pubnet">Audit on Mainnet</option>`
    - Keep the claim: unchanged, or 'Audit on Mainnet (read-only)'
    - Say Testnet only: remove the option (and the pubnet value in the same file)
    - Decision: keep — this is the Mainnet toggle: removing or rewording it would change what the screen does, so it stays and is listed as a question. It is read-only.
-13. `web/src/components/EndpointsCard.tsx:137` · text: `'On-Chain Account Auditor'`
+13. `web/src/components/EndpointsCard.tsx:138` · text: `'On-Chain Account Auditor'`
    - Keep the claim: unchanged
    - Say Testnet only: Testnet Account Auditor
    - Decision: keep — action label passed into the banner text for the auditor view.
-14. `web/src/components/EndpointsCard.tsx:142` · text: `{busy === '/api/ai/deep-audit' ? 'Auditing...' : 'Run Audit / Test Cap'}`
+14. `web/src/components/EndpointsCard.tsx:143` · text: `{busy === '/api/ai/deep-audit' ? 'Auditing...' : 'Run Audit / Test Cap'}`
    - Keep the claim: unchanged
    - Say Testnet only: unchanged (generic verb)
    - Decision: keep — generic verbs for the audit action (progress and button label).
-15. `web/src/App.tsx:312` · text: `<Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor`
+15. `web/src/App.tsx:308` · text: `<Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor`
    - Keep the claim: unchanged, or 'Live Mainnet Telemetry (read-only) & On-Chain Account Auditor'
    - Say Testnet only: Live Testnet Telemetry & Testnet Account Auditor
    - Decision: keep — security-strip chip naming read-only Mainnet telemetry and the auditor feature; no payment, readiness or audited claim. A Testnet-only line would misstate the telemetry source.
@@ -270,25 +277,25 @@ How the web app calls the API (all through `web/src/api.ts`):
   The only limit is the browser's own, so a slow call simply stays pending.
 - **No retry** on action calls. Network failures throw `web/src/api.ts:36` (`Could not reach the API server. Check your connection and try again.`);
   non-JSON replies throw `web/src/api.ts:21` (`Server returned an unreadable response`).
-- The status poll is the only repeated call: `web/src/App.tsx:47` (`setInterval(fetchGatewayStatus, 8000)`). It does not wait for the
+- The status poll is the only repeated call: `web/src/App.tsx:48` (`setInterval(fetchGatewayStatus, 8000)`). It does not wait for the
   previous poll, so during a long wake-up one more pending `/api/status` request is added every 8 s.
 
 What a user sees, in order (assuming the host holds the first request until the API is awake; if it answers early with a 502/503
 page or the connection fails, skip to the offline banner):
-1. Page loads at once (static site). The Merchant pill shows `web/src/App.tsx:278` (`<strong>Booting... (the API may take up to a minute to wake up)</strong>`) and nothing else
+1. Page loads at once (static site). The Merchant pill shows `web/src/App.tsx:279` (`<strong>Booting... (the API may take up to a minute to wake up)</strong>`) and nothing else
    changes (the explanation was added on day 4), no timer, for as long as the first poll is pending (about a minute).
 2. All buttons that need an agent stay disabled until an agent exists; "1-Click Fund" is clickable. Clicking it while the API sleeps shows
-   `web/src/components/WalletCard.tsx:44` (`? 'Funding via Stellar Friendbot...'`) with every button disabled (busy) until the call ends. There is no
+   `web/src/components/WalletCard.tsx:45` (`? 'Funding via Stellar Friendbot...'`) with every button disabled (busy) until the call ends. There is no
    cancel and no "still waiting" message.
-3. If a poll fails (early 502/503, dropped connection), the amber banner `web/src/App.tsx:318` (`API server offline`) appears with
+3. If a poll fails (early 502/503, dropped connection), the amber banner `web/src/App.tsx:314` (`API server offline`) appears with
    "retrying…" and the pill reads Offline; it clears by itself on the first successful poll. This is accurate but reads like an outage, not a wake-up.
 4. When the API wakes, the pending polls return, the pill shows the merchant address and the banner (if any) disappears.
 
 ### Questions
-- **Smallest fix (DONE day 4, text only; Glory's OK still wanted because the visible text changed):** change `web/src/App.tsx:278` from `Booting...` to
-  `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:318` the same way.
+- **Smallest fix (DONE day 4, text only; Glory's OK still wanted because the visible text changed):** change `web/src/App.tsx:279` from `Booting...` to
+  `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:314` the same way.
   No logic change, no new state, no new dependency. Needs Glory's OK because it changes visible text.
-- **Next smallest (logic):** give `web/src/api.ts:34` an abort timeout (for example 90 s) so a stuck call ends with a readable message instead of staying pending, and skip a poll while the previous one is still pending (`web/src/App.tsx:47`).
+- **Next smallest (logic):** give `web/src/api.ts:34` an abort timeout (for example 90 s) so a stuck call ends with a readable message instead of staying pending, and skip a poll while the previous one is still pending (`web/src/App.tsx:48`).
 - **Outside web/ (for Isaiah or Glory):** keep the API warm (an uptime pinger on the server's health endpoint every few minutes, or a plan that does not sleep), and
   warm it by opening the status URL once before a demo or a judge visit. Not tested here: needs the real Render service.
 
@@ -318,8 +325,8 @@ Not run: `cargo test` and `scripts/deploy-contract.ps1` (README:66-72; no Rust o
 Other lanes (**these stop a judge from running the project, Musty was told**):
 1. **Fresh clone: `npm run dev` leaves the API dead** (README:34-35). `packages/mpp-core/dist/` is not built after `npm install`, and the README never says to run `npm run build`. Owner: Glory (README) and Lane B (`packages/`). Fix options: a root `postinstall` or `predev` that builds mpp-core (`package.json:12`), or add `npm run build` to README:34.
 2. **Fresh clone: `npm test` fails 3 of 3 server tests** (README:50), same cause. After `npm run build`: 32 of 32 pass. Fix: root `package.json:14` (a `pretest` build), or README order.
-3. **API will not start without `.env` or `NODE_ENV=development`** (`server/src/index.ts:66`), but README:21 says it "auto-provisions a Testnet Merchant account on boot if `.env` is omitted". README:32-38 never mentions `.env.example` or `NODE_ENV`. Owner: Glory (README), Lane B (`server/src/index.ts:66,90`).
-4. README:42-46 button names differ from the UI ("Start Stream" vs "Start Live Stream", `web/src/components/EndpointsCard.tsx:93`; "Test Cap Guard" vs "Run Audit / Test Cap", `EndpointsCard.tsx:142`). Owner: Glory (README). I could not check "Run Paid Call (0.25 XLM)" or the revoke button after funding.
+3. **API will not start without `.env` or `NODE_ENV=development`** (`server/src/index.ts:66`), but README:21 says it "auto-provisions a Testnet Merchant account on boot if `.env` is omitted". README:32-38 never mentions `.env.example` or `NODE_ENV`. Owner: Glory (README), Lane B (`server/src/index.ts:66,91`).
+4. README:42-46 button names differ from the UI ("Start Stream" vs "Start Live Stream", `web/src/components/EndpointsCard.tsx:94`; "Test Cap Guard" vs "Run Audit / Test Cap", `EndpointsCard.tsx:143`). Owner: Glory (README). I could not check "Run Paid Call (0.25 XLM)" or the revoke button after funding.
 5. README:5 and README:9-11 still say OrbitPay while the page says StroopGate; `render.yaml` and the `@orbit-pay` package names also keep the old name. Owner: Glory.
 6. README:30 gives `Node >= 20` only; web pins 22 (`web/.nvmrc`). Node 22 worked. Minor. Owner: Glory.
 7. README:70-72 offers the contract deploy only as PowerShell (`scripts/deploy-contract.ps1`); no POSIX script. Owner: Lane A (`scripts/`).
@@ -328,8 +335,17 @@ Other lanes (**these stop a judge from running the project, Musty was told**):
 Web-only:
 10. **No web how-to-run**: there was no `web/README.md`, and nothing said what `VITE_API_BASE_URL` does. Fixed by Task 2 (`web/README.md`).
 11. The header showed stray text "fetch failed" when Horizon was unreachable (seen once in the sandbox, maybe a sandbox artifact). Not investigated further; not fixed. Open for a later day.
-12. `web/src/App.tsx:312` says "Live Mainnet Telemetry & On-Chain Account Auditor" next to the Testnet-only claim. Already decided by Glory on day 3 ("Wording for Glory", entry 15: keep). No change.
+12. `web/src/App.tsx:308` says "Live Mainnet Telemetry & On-Chain Account Auditor" next to the Testnet-only claim. Already decided by Glory on day 3 ("Wording for Glory", entry 15: keep). No change.
 
 README checklist (`README.md` on `994bfd2`): what it does present (README:5, 11-23); who it is for partly (README:11, 27, no explicit audience line);
 how to run present but broken on a fresh clone (findings 1-3); one demo command present (`npm run dev`, `npm run demo:cli`) but neither works as written on a fresh clone;
 unfinished or mocked **missing**; contract ID and tx hashes present (README:95-102, not checked on-chain here).
+
+## Explorer links (day 4)
+Every link goes to `https://stellar.expert/explorer/testnet/{account|contract|tx}/<value>` (`web/src/explorer.ts`, rendered by
+`web/src/components/ExplorerLink.tsx`) with `target="_blank"` and `rel="noopener noreferrer"`. Values come only from the API
+(or `VITE_VAULT_CONTRACT_ID` for the contract). An empty value shows `—` and no link. Linked: merchant pill (account), Soroban Vault
+pill (contract), settlement Ledger "Proof" and stream chunk hashes (tx), the agent's public key in the wallet card (account).
+The Inspector and Wire Trace show no hash, contract ID or public key as text, so nothing is linked there.
+Tests: `explorer.test.ts`, `ExplorerLink.test.tsx`, `Ledger.test.tsx`, `WalletCard.test.tsx`, `EndpointsCard.test.tsx`, `App.vault.test.tsx`.
+Line references in this file were moved to follow the code (`App.tsx` and `EndpointsCard.tsx` shifted by an import line, `WalletCard.tsx` by one).

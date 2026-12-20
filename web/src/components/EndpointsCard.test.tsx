@@ -87,14 +87,14 @@ it('audit inputs call change handlers', async () => {
 it('renders the stream box with settled chunks', () => {
   setup({
     chunks: [
-      { chunk: 1, content: 'Ledger 100 closed', txHash: 'a'.repeat(64), explorerUrl: 'https://example.test/tx/1' },
+      { chunk: 1, content: 'Ledger 100 closed', txHash: 'a'.repeat(64), explorerUrl: 'https://example.invalid/x' },
     ],
   });
   expect(screen.getByText(/1\/3 chunks settled/)).toBeInTheDocument();
   expect(screen.getByText('Ledger 100 closed')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /aaaaaa\.\.\.aaaaaa/ })).toHaveAttribute(
     'href',
-    'https://example.test/tx/1'
+    `https://stellar.expert/explorer/testnet/tx/${'a'.repeat(64)}`
   );
 });
 
