@@ -4,6 +4,20 @@ Chronological log of major milestones, architectural decisions, and on-chain ver
 
 ---
 
+## 2026-12-19 — Lane C (`web/`) day 3: health check, rename sweep, deploy recipe, API wake-up (Musty)
+
+### Shipped
+- **health-check (`musty/lane-c-day-3`):** full Lane C check on `main` at `d7d3e62`. One failure: `web/src/App.test.tsx` still expected the heading "OrbitPay" after the rename to StroopGate (CI runs `npm test`, which does not include the web tests, so it was not caught). Root cause: a hardcoded old name in a web test. Fix: the test now reads `PRODUCT_NAME` from `web/src/brand.ts`, so it follows any future rename.
+  - Checks run (after the fix): `npx -w web tsc -b` -> exit 0. `npm run build` -> built OK. `npm -w web test` -> 21 files, 75 tests passed. `npm -w web run check:settings` -> in sync. `npm test` (after build) -> mpp-core 15 passed, server 17 passed. Before the fix: `npm -w web test` -> 20 files passed, 1 failed (74 of 75 tests).
+- **rename-sweep (`musty/lane-c-day-3`):** searched `web/` for the old name (OrbitPay / Orbit Pay / orbitpay). The visible name already came from `PRODUCT_NAME`; the leftovers were two comments (`config.ts`, `.env.example`) and test fixtures, now neutral. `web/src/renameSweep.test.tsx` fails if the old name is in `index.html`, the built page, non-test source, `public/`, `.env.example` or the rendered dashboard. Kept on purpose: package, folder and import names (`@orbit-pay/*`), env var names. Branding-looking names (SDK snippet package name, the agent label, the server realm) are questions for Glory in `web/LANE_C_NOTES.md`.
+  - Grep count (`grep -rniE 'orbit ?pay' web ...`): 13 on `main` (12 after the health-check fix), 6 after (4 are the guard assertions in `brand.test.tsx`, 2 are history in the notes).
+  - Checks run: `npm -w web test` -> 22 files, 79 tests passed. `npx -w web tsc -b` -> exit 0. `npm run build` -> built OK. `npm -w web run check:settings` -> in sync.
+- **deploy-recipe (`musty/lane-c-day-3`):** tested what a Cloudflare Pages build does in a fresh empty folder outside the repo (clone of `main` at `d7d3e62`, `cd web`, `npm ci`, `npm run build` with only `VITE_API_BASE_URL=https://example.invalid`): built OK, `dist/index.html` title reads "StroopGate — ...", the setting is baked into the bundle. Also tested that `npm ci --omit=dev` then the build fails (so `NODE_ENV=production` must not be set). Added `web/.nvmrc` (`22`, same as CI) and a "Deploy: Cloudflare Pages on a fork" section in `web/LANE_C_NOTES.md`: root directory, commands, output folder, Node version, settings, fork sync, and a build-on-a-computer-and-upload path. Temporary clone deleted. Not tested: the Cloudflare dashboard and `wrangler` (need the account).
+  - Checks run: `npm -w web test` -> 22 files, 81 tests passed (`deployConfig.test.ts` pins `.nvmrc` to the CI Node version and the notes' commands). `npm -w web run build` -> built OK. `npm -w web run check:settings` -> in sync.
+- **api-wakeup (`musty/lane-c-day-3`):** read how the web app calls the API (no timeout, no retry on actions, 8 s status poll) and described what a visitor sees when Render wakes from sleep ("Booting..." for about a minute, or the offline banner if the host answers early). Notes name the files and lines (`api.ts:34`, `App.tsx:47`, `App.tsx:278`, `App.tsx:318`, `WalletCard.tsx:44`) and propose a smallest fix under Questions. No behavior changed. `web/src/apiWakeupNotes.test.ts` fails if a cited line moves or the notes lose the timeout statement.
+  - Checks run: `npm -w web test` -> 23 files, 83 tests passed. `npm -w web run build` -> built OK.
+- tx hashes: none, UI only.
+
 ## 2026-12-19 — Brand Rename (`StroopGate`) & PR #8 + PR #9 Merged
 
 - Renamed visible product name to **`StroopGate`** (`web/src/brand.ts`, `README.md`) to avoid collision with another `OrbitPay` entry in Stellar Hacks: Full Orbit (verified 0 collisions on `dorahacks.io`). Package names, folders, and URLs remain unchanged.

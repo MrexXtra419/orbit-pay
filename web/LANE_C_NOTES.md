@@ -10,6 +10,7 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
   tip `9c4b834`, CI green, no reviews or comments). No open issues. `main` unchanged at `8c9913b`. Nothing else touches `web/`.
 - Day 3 checks: `git diff origin/main -- AGENTS.md` shows 3 added lines and 0 removed, all in the Lane C note.
   `README.md` on `origin/main` still says OrbitPay, so `web/src/brand.ts` is unchanged (the name test still passes).
+- Day 3 start: `git fetch` + GitHub read. No open pull requests. PRs 8 and 9 are merged; `main` was `d7d3e62`.
 - Landing check: `web/vercel.json`, `web/src/deployConfig.test.ts` and a `web/.env.example` without an
   onrender.com address are all on `origin/main`, so there was nothing to land.
 
@@ -20,8 +21,35 @@ things to pass to other lanes, deploy steps, wording questions for Glory, and ch
   **the deployed web URL exactly as the browser shows it** (scheme + host, no path, no trailing slash, e.g.
   `https://<project>.vercel.app` or `https://<project>.pages.dev`). Today it is `*` (any origin).
   Redeploy the API after changing it.
+- **Lane B (text a user can see):** the server's default realm `orbitpay.local` (`server/src/mpp-middleware.ts`) shows up
+  in the Wire Trace tab. Consider a StroopGate-based default.
+- **Glory / whoever owns `.github/`:** CI runs `npm test`, which does not include the web tests. That is how a stale
+  test name reached `main`. Consider adding `npm -w web test` and `npm -w web run check:settings` to the CI workflow.
 - **Server (optional):** `/api/status` already reports `vaultContractId`; keep that field so the web
   settings override stays optional.
+
+
+## Rename sweep (day 3, product name StroopGate)
+Grep used (repo root), count before and after the sweep:
+`grep -rniE 'orbit ?pay' web --exclude-dir=node_modules --exclude-dir=dist --exclude=package-lock.json | wc -l` -> **13 on `main`** (12 once the health-check fix to `App.test.tsx` is in), **6 after the sweep**.
+Same without this notes file and without tests (what a user or deployer can see): **2 before, 0 after**.
+Guard: `web/src/renameSweep.test.tsx` fails if the old name is in `index.html`, the built page, any non-test source,
+`public/`, `.env.example`, or the rendered dashboard (all inspector tabs). Mutation: putting it back in one place goes red.
+
+Changed: the comment in `web/src/config.ts` and `web/.env.example` no longer name the product; test fixtures use
+`Test Gateway`; `web/src/App.test.tsx` follows `PRODUCT_NAME` (it had the old name hardcoded and failed on `main`).
+
+Old matches left in place, with reasons:
+- `web/src/brand.test.tsx` (4 lines): assertions that the old name is absent. They are the guard, so they name it.
+- `web/LANE_C_NOTES.md` (2 lines): history entries.
+- Not matched by the grep but kept on purpose (package/folder/import names, per Glory): `@orbit-pay/web` in
+  `web/package.json`, `@orbit-pay/server` in the SDK snippet (`web/src/components/Inspector.tsx:8`), and
+  `realm="orbit-pay"` in the wire-inspector test fixtures (a sample header).
+
+Questions for Glory (branding-looking names left unchanged):
+1. The SDK tab shows `import ... from '@orbit-pay/server'`, so users read the old package name in the UI. Keep it (package name unchanged on purpose) or add a note?
+2. `web/src/App.tsx:59` sends the agent label `Orbit Autonomous AI Agent` to the API when funding. It is not shown in the UI today. Rename it?
+3. `README.md` still names `@orbit-pay/mpp-core` and `orbit-pay/`; fine if the package and folder names stay.
 
 ## Settings (web/.env.example is the source of truth)
 `web/scripts/checkSettings.mjs` (`npm -w web run check:settings`, also run by a vitest test) fails if this list,
@@ -54,11 +82,7 @@ network passphrase (settings 2 to 4). Without Lane A's values you can still depl
 4. Deploy. Redeploy after any change (settings are read at build time).
 
 ### Cloudflare Pages
-1. Workers & Pages -> Create -> Pages -> connect the repo.
-2. Root directory: `web`. Build command: `npm run build`. Build output directory: `dist`.
-3. Environment variables (Production and Preview): the four settings above.
-   Use Node 20 or later (set `NODE_VERSION=22` if needed).
-4. Deploy. With no `404.html`, Pages serves `index.html` for unknown paths, so no redirect file is needed.
+See **Deploy: Cloudflare Pages on a fork** below (tested recipe, fork sync, upload-from-a-computer path).
 
 ### After deploying (check in an incognito window)
 - Page loads with no console errors and the header shows the merchant account (not "Offline").
@@ -69,7 +93,7 @@ network passphrase (settings 2 to 4). Without Lane A's values you can still depl
 - Contract ID, RPC address, network passphrase and API address come only from `VITE_` settings
   (`web/src/config.ts`). RPC address and passphrase are listed but unused by the UI today.
 - `VITE_VAULT_CONTRACT_ID`, when set, wins over the ID reported by the API; empty falls back to the API's ID.
-- Product name: `README.md` on `origin/main` still shows OrbitPay, so the name stays OrbitPay. When Glory picks the new name, change `PRODUCT_NAME` in `web/src/brand.ts` (one line). The UI has no footer, so none was added.
+- Product name: StroopGate (Glory renamed it on `main`, `web/src/brand.ts`). To rename again, change `PRODUCT_NAME` in `web/src/brand.ts` (one line). The UI has no footer, so none was added.
 
 ## Wording for Glory
 Every place in `web/` where the UI mentions mainnet, audits or auditors. **Glory's decision (relayed by Musty, day 3) is applied: 1 line changed (entry 4), 15 kept.**
@@ -162,3 +186,81 @@ decisions and the changed line tested by `web/src/wordingDecision.test.ts`).
   auditor read Mainnet (read-only). If you want those lines to say "read-only" explicitly (for example
   "Live Mainnet Telemetry (read-only)"), say so and it is a one-commit text change.
 - **Glory:** entry 4 changed to "(Testnet Payments; Mainnet & Testnet Data)". Say if you prefer different words.
+
+## Deploy: Cloudflare Pages on a fork
+Musty does the account and deploy parts. The API (Isaiah, Render) goes first; the web build needs its address.
+
+**Recipe tested on day 3** in a fresh empty folder outside the repo: `git clone --depth 1 --branch main` of the repo
+(`d7d3e62`), then `cd web`, `npm ci` (added 142 packages, hoisted into the repo-root `node_modules`; ~3 s), then
+`VITE_API_BASE_URL=https://example.invalid npm run build` with no other setting in the environment
+(`env -i`, Node v22.23.5). Result: built OK, `web/dist/` holds `index.html`, `assets/` and `favicon.svg`, the
+`<title>` reads "StroopGate — Stellar MPP (HTTP 402) AI Agent Micropayments", and the example address was found in the
+JS bundle. The temporary clone was deleted afterwards. Not tested: the Cloudflare dashboard itself (needs the account).
+
+| Field | Value |
+|---|---|
+| Production branch | `main` (of your fork) |
+| Root directory | `web` |
+| Framework preset | Vite (or None with the commands below) |
+| Install command | `npm ci` (tested from inside `web/`; it installs the whole workspace. Set it explicitly instead of relying on a default.) |
+| Build command | `npm run build` (runs `tsc -b && vite build`) |
+| Build output directory | `dist` (that is `web/dist`) |
+| Node version | repo has `web/.nvmrc` = `22` (also Node 22 in `.github/workflows/ci.yml` and the `Dockerfile`; no `engines` field). Also set the variable `NODE_VERSION` = `22` to be safe. |
+
+**Settings the build needs** (Settings -> Variables and Secrets, for Production and Preview; all public, never a secret):
+- `VITE_API_BASE_URL` = the Render API address. **Required.** Without it the site calls `/api` on its own address and shows "API server offline".
+- Optional, can stay unset: `VITE_VAULT_CONTRACT_ID`, `VITE_SOROBAN_RPC_URL`, `VITE_NETWORK_PASSPHRASE`
+  (see the Settings table above; names must match `web/.env.example`).
+- Do **not** set `NODE_ENV=production`: the install would skip dev dependencies and `tsc -b` fails
+  (tested: `npm ci --omit=dev` then `npm run build` fails).
+- Any change to a setting needs a new deployment (values are baked in at build time).
+
+**Sync the fork before each deploy** (the fork must have the latest `main` of TheHydratedPelicanCoder/orbit-pay):
+1. GitHub: open your fork -> "Sync fork" -> "Update branch". Or on a computer:
+   `git remote add upstream https://github.com/TheHydratedPelicanCoder/orbit-pay` (once),
+   `git fetch upstream`, `git checkout main`, `git merge upstream/main`, `git push origin main` (never force-push).
+2. Pages deploys the fork's `main` on every push. Check the build log shows the commit you expect.
+
+**Second path: build on a computer and upload the output folder** (no Git connection needed):
+1. `git fetch origin && git checkout main && git pull`, then `npm ci`.
+2. `VITE_API_BASE_URL=<Render address> npm -w web run build` (use `$env:VITE_API_BASE_URL="<address>"; npm -w web run build` in PowerShell).
+3. Upload the `web/dist` folder: Cloudflare dashboard -> Workers & Pages -> Create -> Pages -> "Upload assets" (drag the
+   folder), or `npx wrangler pages deploy web/dist --project-name <your-project>` after `npx wrangler login`
+   (wrangler is fetched by `npx`; it is not a dependency of this repo). Not tested here: needs your account.
+4. Repeat steps 1 to 3 for every update.
+
+**After the deploy:** open the site in an incognito window (no console errors, header shows the merchant, not "Offline"),
+then send the live web address to Isaiah so he can set `CORS_ORIGIN` on the API to exactly that address
+(scheme and host, no path, no trailing slash).
+
+## API wake-up check
+Read only; **no behavior was changed.** Question: Render can put an idle API to sleep, and the first call after sleep can
+take about a minute. What does a visitor see?
+
+How the web app calls the API (all through `web/src/api.ts`):
+- Every call is one `fetch` with **no timeout and no abort signal**: `web/src/api.ts:34` (`res = await fetch(apiUrl(path), init);`).
+  The only limit is the browser's own, so a slow call simply stays pending.
+- **No retry** on action calls. Network failures throw `web/src/api.ts:36` (`Could not reach the API server. Check your connection and try again.`);
+  non-JSON replies throw `web/src/api.ts:21` (`Server returned an unreadable response`).
+- The status poll is the only repeated call: `web/src/App.tsx:47` (`setInterval(fetchGatewayStatus, 8000)`). It does not wait for the
+  previous poll, so during a long wake-up one more pending `/api/status` request is added every 8 s.
+
+What a user sees, in order (assuming the host holds the first request until the API is awake; if it answers early with a 502/503
+page or the connection fails, skip to the offline banner):
+1. Page loads at once (static site). The Merchant pill shows `web/src/App.tsx:278` (`<strong>Booting...</strong>`) and nothing else
+   changes: no explanation, no timer, for as long as the first poll is pending (about a minute).
+2. All buttons that need an agent stay disabled until an agent exists; "1-Click Fund" is clickable. Clicking it while the API sleeps shows
+   `web/src/components/WalletCard.tsx:44` (`? 'Funding via Stellar Friendbot...'`) with every button disabled (busy) until the call ends. There is no
+   cancel and no "still waiting" message.
+3. If a poll fails (early 502/503, dropped connection), the amber banner `web/src/App.tsx:318` (`API server offline`) appears with
+   "retrying…" and the pill reads Offline; it clears by itself on the first successful poll. This is accurate but reads like an outage, not a wake-up.
+4. When the API wakes, the pending polls return, the pill shows the merchant address and the banner (if any) disappears.
+
+### Questions
+- **Smallest fix (recommended, text only, one line):** change `web/src/App.tsx:278` from `Booting...` to
+  `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:318` the same way.
+  No logic change, no new state, no new dependency. Needs Glory's OK because it changes visible text.
+- **Next smallest (logic):** give `web/src/api.ts:34` an abort timeout (for example 90 s) so a stuck call ends with a readable message instead of staying pending, and skip a poll while the previous one is still pending (`web/src/App.tsx:47`).
+- **Outside web/ (for Isaiah or Glory):** keep the API warm (an uptime pinger on the server's health endpoint every few minutes, or a plan that does not sleep), and
+  warm it by opening the status URL once before a demo or a judge visit. Not tested here: needs the real Render service.
+

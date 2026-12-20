@@ -4,7 +4,7 @@ import { App } from './App';
 import { PRODUCT_NAME } from './brand';
 
 const status = {
-  name: 'OrbitPay',
+  name: 'Test Gateway',
   network: 'stellar:testnet',
   protocol: 'mpp',
   merchantPublicKey: 'GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2',
