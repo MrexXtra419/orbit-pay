@@ -91,7 +91,7 @@ Old matches left in place, with reasons:
 
 Questions for Glory (branding-looking names left unchanged):
 1. The SDK tab shows `import ... from '@orbit-pay/server'`, so users read the old package name in the UI. Keep it (package name unchanged on purpose) or add a note?
-2. `web/src/App.tsx:111` sends the agent label `Orbit Autonomous AI Agent` to the API when funding. It is not shown in the UI today. Rename it?
+2. `web/src/App.tsx:121` sends the agent label `Orbit Autonomous AI Agent` to the API when funding. It is not shown in the UI today. Rename it?
 3. `README.md` still names `@orbit-pay/mpp-core` and `orbit-pay/`; fine if the package and folder names stay.
 
 ## Settings (web/.env.example is the source of truth)
@@ -212,7 +212,7 @@ decisions and the changed line tested by `web/src/wordingDecision.test.ts`).
    - Keep the claim: unchanged
    - Say Testnet only: unchanged (generic verb)
    - Decision: keep — generic verb for the audit action (progress label).
-15. `web/src/App.tsx:482` · text: `<Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor`
+15. `web/src/App.tsx:444` · text: `<Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor`
    - Keep the claim: unchanged, or 'Live Mainnet Telemetry (read-only) & On-Chain Account Auditor'
    - Say Testnet only: Live Testnet Telemetry & Testnet Account Auditor
    - Decision: keep — security-strip chip naming read-only Mainnet telemetry and the auditor feature; no payment, readiness or audited claim. A Testnet-only line would misstate the telemetry source.
@@ -285,25 +285,25 @@ How the web app calls the API (all through `web/src/api.ts`):
   The only limit is the browser's own, so a slow call simply stays pending.
 - **No retry** on action calls. Network failures throw `web/src/api.ts:36` (`Could not reach the API server. Check your connection and try again.`);
   non-JSON replies throw `web/src/api.ts:21` (`Server returned an unreadable response`).
-- The status poll is the only repeated call: `web/src/App.tsx:81` (`setInterval(fetchGatewayStatus, 8000)`). It does not wait for the
+- The status poll is the only repeated call: `web/src/App.tsx:91` (`setInterval(fetchGatewayStatus, 8000)`). It does not wait for the
   previous poll, so during a long wake-up one more pending `/api/status` request is added every 8 s.
 
 What a user sees, in order (assuming the host holds the first request until the API is awake; if it answers early with a 502/503
 page or the connection fails, skip to the offline banner):
-1. Page loads at once (static site). The Merchant pill shows `web/src/App.tsx:366` (`<strong>Booting... (the API may take up to a minute to wake up)</strong>`) and nothing else
+1. Page loads at once (static site). The Merchant pill shows `web/src/App.tsx:376` (`<strong>Booting... (the API may take up to a minute to wake up)</strong>`) and nothing else
    changes (the explanation was added on day 4), no timer, for as long as the first poll is pending (about a minute).
 2. All buttons that need an agent stay disabled until an agent exists; "1-Click Fund" is clickable. Clicking it while the API sleeps shows
    `web/src/components/WalletCard.tsx:40` (`? 'Funding via Stellar Friendbot...'`) with every button disabled (busy) until the call ends. There is no
    cancel and no "still waiting" message.
-3. If a poll fails (early 502/503, dropped connection), the amber banner `web/src/App.tsx:380` (`API server offline`) appears with
+3. If a poll fails (early 502/503, dropped connection), the amber banner `web/src/App.tsx:535` (`API server offline`) appears with
    "retrying…" and the pill reads Offline; it clears by itself on the first successful poll. This is accurate but reads like an outage, not a wake-up.
 4. When the API wakes, the pending polls return, the pill shows the merchant address and the banner (if any) disappears.
 
 ### Questions
-- **Smallest fix (DONE day 4, text only; Glory's OK still wanted because the visible text changed):** change `web/src/App.tsx:366` from `Booting...` to
-  `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:380` the same way.
+- **Smallest fix (DONE day 4, text only; Glory's OK still wanted because the visible text changed):** change `web/src/App.tsx:376` from `Booting...` to
+  `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:535` the same way.
   No logic change, no new state, no new dependency. Needs Glory's OK because it changes visible text.
-- **Next smallest (logic):** give `web/src/api.ts:34` an abort timeout (for example 90 s) so a stuck call ends with a readable message instead of staying pending, and skip a poll while the previous one is still pending (`web/src/App.tsx:81`).
+- **Next smallest (logic):** give `web/src/api.ts:34` an abort timeout (for example 90 s) so a stuck call ends with a readable message instead of staying pending, and skip a poll while the previous one is still pending (`web/src/App.tsx:91`).
 - **Outside web/ (for Isaiah or Glory):** keep the API warm (an uptime pinger on the server's health endpoint every few minutes, or a plan that does not sleep), and
   warm it by opening the status URL once before a demo or a judge visit. Not tested here: needs the real Render service.
 
@@ -343,7 +343,7 @@ Other lanes (**these stop a judge from running the project, Musty was told**):
 Web-only:
 10. **No web how-to-run**: there was no `web/README.md`, and nothing said what `VITE_API_BASE_URL` does. Fixed by Task 2 (`web/README.md`).
 11. The header showed stray text "fetch failed" when Horizon was unreachable (seen once in the sandbox, maybe a sandbox artifact). Not investigated further; not fixed. Open for a later day.
-12. `web/src/App.tsx:482` says "Live Mainnet Telemetry & On-Chain Account Auditor" next to the Testnet-only claim. Already decided by Glory on day 3 ("Wording for Glory", entry 15: keep). No change.
+12. `web/src/App.tsx:444` says "Live Mainnet Telemetry & On-Chain Account Auditor" next to the Testnet-only claim. Already decided by Glory on day 3 ("Wording for Glory", entry 15: keep). No change.
 
 README checklist (`README.md` on `994bfd2`): what it does present (README:5, 11-23); who it is for partly (README:11, 27, no explicit audience line);
 how to run present but broken on a fresh clone (findings 1-3); one demo command present (`npm run dev`, `npm run demo:cli`) but neither works as written on a fresh clone;
@@ -365,17 +365,17 @@ For the live site `https://stroopgate.pages.dev` (API: `https://orbitpay-mpp-gat
 Every line ends with `[src: ...]`, the file and line (or command) that shows it; `web/src/demoPath.test.ts` checks the files, the line numbers and that each contract ID or hash exists at the cited line.
 
 - **Before (about 2 minutes earlier):** open `https://orbitpay-mpp-gateway.onrender.com/health` once so the sleeping API wakes up; the first call can take about a minute. [src: `server/src/index.ts:104` (health route), `web/LANE_C_NOTES.md` "API wake-up check"]
-- **0:00 to 0:10:** open the site. Header pills show `stellar:testnet`, the merchant account (a link to Stellar Expert), Settled XLM and the Soroban Vault pill if the API reports a contract. Until the API answers the merchant pill says "Booting... (the API may take up to a minute to wake up)". [src: `web/src/App.tsx:366`]
-- **0:10 to 0:20:** click "1-Click Fund Testnet Agent Wallet" (Friendbot funds a Testnet agent, banner "Funded real Stellar Testnet agent ..."). [src: `web/src/components/WalletCard.tsx:41`, `web/src/App.tsx:122`]
-- **0:20 to 0:35:** click "Run Paid Call" (0.25 XLM). The banner says "... settled 0.25 XLM on Stellar Testnet (Ledger #...)"; the Inspector opens "Live API Output". [src: `web/src/components/EndpointsCard.tsx:119`, `web/src/App.tsx:214`]
+- **0:00 to 0:10:** open the site. Header pills show `stellar:testnet`, the merchant account (a link to Stellar Expert), Settled XLM and the Soroban Vault pill if the API reports a contract. Until the API answers the merchant pill says "Booting... (the API may take up to a minute to wake up)". [src: `web/src/App.tsx:376`]
+- **0:10 to 0:20:** click "1-Click Fund Testnet Agent Wallet" (Friendbot funds a Testnet agent, banner "Funded real Stellar Testnet agent ..."). [src: `web/src/components/WalletCard.tsx:41`, `web/src/App.tsx:132`]
+- **0:20 to 0:35:** click "Run Paid Call" (0.25 XLM). The banner says "... settled 0.25 XLM on Stellar Testnet (Ledger #...)"; the Inspector opens "Live API Output". [src: `web/src/components/EndpointsCard.tsx:119`, `web/src/App.tsx:224`]
 - **0:35 to 0:45:** open the "HTTP 402 Wire Trace" tab (402 challenge, policy check, settlement, receipt), then click "Stellar Expert" in the Settlement Ledger row: the link is built from the tx hash and opens the Testnet transaction in a new tab. [src: `web/src/components/Inspector.tsx:30`, `web/src/components/Ledger.tsx:61`, `web/src/explorer.ts`]
 - **0:45 to 1:00:** click "Start Live Stream" (3 x 0.10 XLM); three chunks appear, each with a verified tx link. [src: `web/src/components/EndpointsCard.tsx:134`, `web/src/components/EndpointsCard.tsx:119`]
-- **1:00 to 1:10:** click "Run Audit / Test Cap" (0.80 XLM, above the 0.50 XLM default cap): the Policy Guard blocks it and nothing is spent. [src: `web/src/components/EndpointsCard.tsx:148`, `web/src/App.tsx:206`]
-- **1:10 to 1:20:** click "Test Replay Attack Defense (409)": the API rejects the reused payment, banner "Replay Attack Defeated (HTTP 409)". It is enabled only after a settled call. [src: `web/src/components/PolicyCard.tsx:190`, `web/src/App.tsx:262`]
-- **1:20 to 1:30:** click "Revoke Agent (Kill-Switch)": banner "Kill-switch activated: Agent spending authority revoked." Then show the Soroban Vault pill and the on-chain IDs below. [src: `web/src/components/PolicyCard.tsx:209`, `web/src/App.tsx:154`]
-- **0:00 to 0:10 (read, day 5):** under the title read the one-line explainer, the amber "Testnet: no real money" badge and the "Try it in 4 steps" strip; steps 1 to 3 tick by themselves as you click, step 4 is a hint. [src: `web/src/App.tsx:429`, `web/src/App.tsx:437`, `web/src/App.tsx:381`, `web/src/components/TryItSteps.tsx:28`]
+- **1:00 to 1:10:** click "Run Audit / Test Cap" (0.80 XLM, above the 0.50 XLM default cap): the Policy Guard blocks it and nothing is spent. [src: `web/src/components/EndpointsCard.tsx:148`, `web/src/App.tsx:216`]
+- **1:10 to 1:20:** click "Test Replay Attack Defense (409)": the API rejects the reused payment, banner "Replay Attack Defeated (HTTP 409)". It is enabled only after a settled call. [src: `web/src/components/PolicyCard.tsx:199`, `web/src/App.tsx:272`]
+- **1:20 to 1:30:** click "Revoke Agent (Kill-Switch)": banner "Kill-switch activated: Agent spending authority revoked." Then show the Soroban Vault pill and the on-chain IDs below. [src: `web/src/components/PolicyCard.tsx:218`, `web/src/App.tsx:164`]
+- **0:00 to 0:10 (read, day 5):** under the title read the one-line explainer, the amber "Testnet: no real money" badge and the "Try it in 4 steps" strip; steps 1 to 3 tick by themselves as you click, step 4 is a hint. [src: `web/src/App.tsx:391`, `web/src/App.tsx:399`, `web/src/App.tsx:385`, `web/src/components/TryItSteps.tsx:28`]
 - **After every paid call (day 5):** one status line under the three paid-call cards says Running, Done or a plain error; the three buttons are `aria-busy` while it runs. Ledger rows are stacked rows at every width (day 6) with the Stellar Expert link on the row. [src: `web/src/components/EndpointsCard.tsx:202`, `web/src/styles.css:1948`]
-- **After the revoke (day 5):** the Policy card banner reads "Revoked: ..." and the wallet shows a "Frozen" line (the TESTNET LIVE badge stays, it is a locked label). [src: `web/src/components/PolicyCard.tsx:69`, `web/src/components/WalletCard.tsx:55`]
+- **After the revoke (day 5):** the Policy card banner reads "Revoked: ..." and the wallet shows a "Frozen" line (the TESTNET LIVE badge stays, it is a locked label). [src: `web/src/components/PolicyCard.tsx:73`, `web/src/components/WalletCard.tsx:55`]
 - **IDs to show (already in the repo, nothing invented):** vault contract `CAJONEJXXVE64YQCIHJNLYIGIDPGH6OSR4DKGHM4W6IOMYM5OYA5NJMB` [src: `README.md:95`]; contract deploy tx `aee1d82e6d0b46bad8ca7e8879017b419348204b74db6d99c493c6747a96ccc4` [src: `README.md:97`]; merchant account `GAZKSAXIWAQYNGJCF25JGKDUCFSCNC5S7HKBOY2ZKIHVEZBBW2WNS2U2` [src: `README.md:98`]; `charge` settlement tx `c4c0dc1a83f49510d29e847aa9c9a124b8d9343054668fe0b09596d0aabe491f` [src: `README.md:100`]; `session` settlement tx `dde6037bc481667b0e47c9a572f5a93524258a1136646d5061dfbdc7062319bb` [src: `README.md:102`]. (`DEVLOG.md:81` lists an older contract ID, `CDSSMGAK...`; do not show it.)
 
 What is checked and what is not:
@@ -422,7 +422,7 @@ Tests: `TryItSteps.test.tsx`, `App.steps.test.tsx`.
 ## UI references (day 5)
 Patterns only, taken from products the plan named. **Not confirmed on Mobbin** (the Mobbin connection was refused by the session network, so no screen was checked).
 No brand, text, icon, palette or layout is copied; every element below is built from this repo's own styles.
-* **Stripe Dashboard:** a test-mode badge -> the "Testnet: no real money" badge (`web/src/App.tsx:437`); status badges 200 / 402 / 409 -> `StatusBadge` in the Wire Trace tab (`web/src/components/WireTrace.tsx`);
+* **Stripe Dashboard:** a test-mode badge -> the "Testnet: no real money" badge (`web/src/App.tsx:399`); status badges 200 / 402 / 409 -> `StatusBadge` in the Wire Trace tab (`web/src/components/WireTrace.tsx`);
   copy buttons on ids and code -> `CopyButton`, `ShortId`; a clean request log -> the Ledger rows (stacked cards on a phone).
 * **Ramp:** limit fields with a usage meter -> the budget meter in the Policy card (`web/src/meter.ts`); a clear frozen state -> the Enforced / Revoked banner and the wallet's Frozen line (no new switch).
 * **Phantom:** a big balance -> the hero balance in the Wallet card; a short address with copy and explorer -> `ShortId` with the Stellar Expert link; one obvious Fund button when the wallet is empty -> the existing fund button plus a Testnet-money helper line.

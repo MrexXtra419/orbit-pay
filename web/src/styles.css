@@ -2568,3 +2568,169 @@ a.ledger-row-main:hover {
   overflow-x: auto;
   line-height: 1.4;
 }
+
+/* ===== Day 6, task 5: desktop from 1000px (design size 1280x840) ===== */
+.seg--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1000px) {
+  .app-shell--desktop {
+    --header-h: 92px;
+    max-width: none;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Numbers bar: same content as the phone header, one row. */
+  .app-header {
+    position: sticky;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 10px max(24px, calc((100% - 1280px) / 2 + 24px));
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+
+  .app-header-top {
+    margin-bottom: 0;
+    flex: none;
+  }
+
+  .amber-pill {
+    margin-left: 4px;
+  }
+
+  .app-header-body {
+    flex: 1;
+    gap: 24px;
+  }
+
+  .ring {
+    width: 72px;
+    height: 72px;
+  }
+
+  .ring svg {
+    width: 72px;
+    height: 72px;
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+
+  .bottom-menu {
+    display: none;
+  }
+
+  /* Three columns, 1 : 1.25 : 1; each scrolls inside itself. */
+  .desk-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0 24px;
+  }
+
+  .desk-main > .banner {
+    flex: none;
+    max-width: 1280px;
+    margin: 12px auto 0;
+    width: 100%;
+  }
+
+  .desk-cols {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1fr;
+    gap: 16px;
+  }
+
+  .desk-col {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 2px 16px;
+  }
+
+  .desk-col > * {
+    flex: none;
+  }
+
+  /* The cards size to their content; the column does the scrolling. */
+  .desk-col .inspector-card {
+    max-height: none;
+  }
+
+  .desk-col .inspector-card #inspector-panel {
+    overflow-y: visible;
+  }
+
+  .desk-col .ledger-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .desk-col .seg {
+    margin-bottom: 0;
+  }
+
+  .banner-dock {
+    max-width: 640px;
+  }
+
+  /* Desktop floor: text 12px and up, links 44px tall. */
+  .badge,
+  .sec-chip {
+    font-size: 0.75rem;
+  }
+
+  .about-group .pill a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Narrow desktop columns (1000-1179px): keep hashes and times whole. */
+@media (min-width: 1000px) {
+  .desk-col .latest-label,
+  .desk-col .latest-hash,
+  .desk-col .latest-time,
+  .desk-col .latest-amount,
+  .desk-col .ledger-sub > * {
+    white-space: nowrap;
+  }
+
+  .desk-col .ledger-sub {
+    flex-wrap: wrap;
+    column-gap: 8px;
+  }
+
+  .desk-col .ledger-amount {
+    margin-left: 8px;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1179px) {
+  .desk-col .latest-receipt {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+}

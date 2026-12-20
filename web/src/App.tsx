@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Activity, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-react';
+import { Activity, Code2, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-react';
 import { requestJson } from './api';
 import { PRODUCT_NAME } from './brand';
 import { config } from './config';
@@ -16,13 +16,17 @@ import type { SheetInfo } from './components/ResultSheet';
 import { Ledger } from './components/Ledger';
 import { NextUpCard } from './components/NextUpCard';
 import { LatestReceipt } from './components/LatestReceipt';
-import { PolicyCard } from './components/PolicyCard';
+import { PolicyCard, SafetyCard, SpendingCapsCard } from './components/PolicyCard';
 import { WalletCard } from './components/WalletCard';
 import { StatusBadge } from './components/StatusBadge';
 import { AppHeader } from './components/AppHeader';
 import { BottomMenu } from './components/BottomMenu';
 import type { Tab } from './components/BottomMenu';
+import { useIsDesktop } from './useIsDesktop';
 import type { AgentState, GatewayStatus, RunResult, WireStep } from './types';
+
+type ColView = 'activity' | 'developer';
+const FIRST_CONTROL = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]';
 
 
 export function App() {
@@ -35,6 +39,12 @@ export function App() {
   const [auditNetwork, setAuditNetwork] = useState<AuditNetwork>('stellar:testnet');
   const [activeTab, setActiveTab] = useState<InspectorTab>('data');
   const [tab, setTab] = useState<Tab>('home');
+  const isDesktop = useIsDesktop();
+  // Desktop only: which card column 3 shows. Lives here so a resize keeps it.
+  const [colView, setColView] = useState<ColView>('activity');
+  const runRef = useRef<HTMLDivElement>(null);
+  const capsRef = useRef<HTMLDivElement>(null);
+  const activityTabRef = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [replayResult, setReplayResult] = useState<{ httpStatus: number; message: string } | null>(null);
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -364,183 +374,275 @@ export function App() {
   const latestReceipt = gateway?.receipts[0] ?? null;
   const booting = !gateway?.merchantPublicKey && pollFailures === 0;
   const bootingText = <strong>Booting... (the API may take up to a minute to wake up)</strong>;
+  const about = (
+    <details className="about-details">
+      <summary>About this demo</summary>
+      <section className="about-group" aria-label="About this demo">
+      <div className="topbar">
+        <div className="brand">
+          <div className="brand-icon">
+            <Zap size={21} />
+          </div>
+          <div>
+            <p className="brand-name">
+              {PRODUCT_NAME} <span className="badge">MPP / HTTP 402</span>
+            </p>
+            <p>Autonomous AI Agent Micropayment Gateway &amp; Soroban Spending-Cap Vault on Stellar</p>
+            <p className="explainer">
+              {PRODUCT_NAME} lets an AI agent pay for API calls with tiny Stellar Testnet payments,
+              under a spending cap. Built for judges and developers: follow the 4 steps below.
+            </p>
+          </div>
+        </div>
+
+        <div className="status-pills">
+          <StatusBadge variant="warn">Testnet: no real money</StatusBadge>
+          <span className="pill">
+            <span className="dot" />
+            Network: <strong>stellar:testnet</strong>
+          </span>
+          <span className="pill">
+            Merchant:{' '}
+            {gateway?.merchantPublicKey ? (
+              <ExplorerLink kind="account" value={gateway.merchantPublicKey} className="mono">
+                {shortKey(gateway.merchantPublicKey)} <ExternalLink size={11} />
+              </ExplorerLink>
+            ) : pollFailures > 0 ? (
+              <strong className="pill-offline">Offline</strong>
+            ) : tab === 'home' || isDesktop ? (
+              bootingText
+            ) : (
+              <strong>…</strong>
+            )}
+          </span>
+          <span className="pill">
+            Settled: <strong>{gateway?.stats.totalSettledXlm ?? '0.0000'} XLM</strong> (
+            {gateway?.stats.totalCallsSettled ?? 0} calls)
+          </span>
+          {vaultContractId && (
+            <span className="pill">
+              Soroban Vault:{' '}
+              <ExplorerLink kind="contract" value={vaultContractId} className="mono">
+                {shortKey(vaultContractId)} <ExternalLink size={11} />
+              </ExplorerLink>
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="security-strip">
+        <span className="sec-chip">
+          <Lock size={13} /> HMAC-SHA256 Signed 402 Challenges
+        </span>
+        <span className="sec-chip">
+          <ShieldCheck size={13} /> Horizon Memo + Amount + Recipient Verification
+        </span>
+        <span className="sec-chip">
+          <Shield size={13} /> Single-Use Replay Lock (HTTP 409)
+        </span>
+        <span className="sec-chip">
+          <Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor
+        </span>
+      </div>
+      </section>
+    </details>
+  );
   const panel = (id: Tab, label: string, children: ReactNode) => (
     <section className="tab-panel" data-tab={id} aria-label={label} hidden={tab !== id}>
       {children}
     </section>
   );
 
+  function focusFirst(el: HTMLElement | null) {
+    if (!el) return;
+    if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
+    el.querySelector<HTMLElement>(FIRST_CONTROL)?.focus();
+  }
+
+  // Phone: switch tab. Desktop: everything is on screen, so move to the section instead.
+  function goTab(target: 'run' | 'caps' | 'activity') {
+    if (!isDesktop) {
+      setTab(target);
+      return;
+    }
+    if (target === 'activity') {
+      setColView('activity');
+      activityTabRef.current?.focus();
+    } else {
+      focusFirst(target === 'run' ? runRef.current : capsRef.current);
+    }
+  }
+
+  const walletCard = <WalletCard agent={agent} busy={busy} onProvision={handleProvisionAgent} />;
+  const nextUpCard = (
+    <NextUpCard
+      fundDone={agent !== null}
+      paidCallDone={paidCallDone}
+      capTested={capTested}
+      busy={busy}
+      callStatus={callStatus}
+      capResult={capResult}
+      latestReceipt={latestReceipt}
+      onFund={handleProvisionAgent}
+      onPaidCall={() => runSingleCall(PAID_CALL.endpoint, { ...PAID_CALL.payload }, PAID_CALL.label)}
+      onCapTest={() => {
+        const c = capTestCall(agent, auditTarget, auditNetwork);
+        runSingleCall(c.endpoint, c.payload, c.label);
+      }}
+      onGoTab={goTab}
+    />
+  );
+  const latestReceiptRow = <LatestReceipt receipt={latestReceipt} onOpen={() => goTab('activity')} />;
+  const runCard = (
+    <EndpointsCard
+      agent={agent}
+      busy={busy}
+      auditTarget={auditTarget}
+      auditNetwork={auditNetwork}
+      streamChunks={streamChunks}
+      capResult={capResult}
+      callStatus={callStatus}
+      onAuditTargetChange={setAuditTarget}
+      onAuditNetworkChange={setAuditNetwork}
+      onRunCall={runSingleCall}
+      onStream={handleStreamInference}
+    />
+  );
+  const capsProps = {
+    agent,
+    busy,
+    maxPerCallInput,
+    maxBudgetInput,
+    onMaxPerCallChange: setMaxPerCallInput,
+    onMaxBudgetChange: setMaxBudgetInput,
+    onUpdatePolicy: handleUpdatePolicy,
+  };
+  const safetyProps = { agent, busy, onUpdatePolicy: handleUpdatePolicy, onReplay: handleReplayAttackTest, replayResult };
+  const inspector = (
+    <Inspector
+      lastRun={lastRun}
+      previousTrace={previousTrace}
+      serverMessage={serverMessage}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+    />
+  );
+
+  const notices = (
+    <>
+      {pollFailures > 0 && (
+        <div className="banner offline" role="status">
+          API server offline — retrying… (it may be waking up; this can take up to a minute)
+        </div>
+      )}
+      {booting && tab !== 'home' && !isDesktop && <div className="banner booting">{bootingText}</div>}
+
+      <div className="banner-dock">
+        <div role="status" aria-live="polite">
+          {banner?.kind === 'success' && <div className="banner success">{banner.text}</div>}
+        </div>
+        <div role="alert">
+          {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
+        </div>
+      </div>
+    </>
+  );
+
+  const sheetEl = sheet && (
+    <ResultSheet {...sheet} returnFocusTo={openerRef.current} onClose={() => setSheet(null)} />
+  );
+
+  if (isDesktop) {
+    return (
+      <div className="app-shell app-shell--desktop">
+        <AppHeader agent={agent} />
+
+        <main className="desk-main">
+          {notices}
+          <div className="desk-cols">
+            <section className="desk-col" data-testid="col-1" aria-label="Wallet and run">
+              {walletCard}
+              <div ref={runRef}>{runCard}</div>
+            </section>
+
+            <section className="desk-col" data-testid="col-2" aria-label="Next step and caps">
+              {nextUpCard}
+              {latestReceiptRow}
+              <div ref={capsRef}>
+                <SpendingCapsCard {...capsProps} />
+              </div>
+              {about}
+            </section>
+
+            <section className="desk-col" data-testid="col-3" aria-label="Activity, developer and safety">
+              <div className="seg seg--two" role="tablist" aria-label="Column view">
+                <button
+                  ref={activityTabRef}
+                  type="button"
+                  role="tab"
+                  id="colview-tab-activity"
+                  aria-controls="colview-panel"
+                  aria-selected={colView === 'activity'}
+                  className={`seg-btn ${colView === 'activity' ? 'active' : ''}`}
+                  onClick={() => setColView('activity')}
+                >
+                  <Activity size={14} aria-hidden="true" /> Activity
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="colview-tab-developer"
+                  aria-controls="colview-panel"
+                  aria-selected={colView === 'developer'}
+                  className={`seg-btn ${colView === 'developer' ? 'active' : ''}`}
+                  onClick={() => setColView('developer')}
+                >
+                  <Code2 size={14} aria-hidden="true" /> Developer
+                </button>
+              </div>
+              <div role="tabpanel" id="colview-panel" aria-labelledby={`colview-tab-${colView}`} className="colview-panel">
+                {colView === 'activity' ? <Ledger gateway={gateway} /> : inspector}
+              </div>
+              <SafetyCard {...safetyProps} />
+            </section>
+          </div>
+        </main>
+
+        {sheetEl}
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell">
       <AppHeader agent={agent} />
 
       <main className="app-scroll">
-        {pollFailures > 0 && (
-          <div className="banner offline" role="status">
-            API server offline — retrying… (it may be waking up; this can take up to a minute)
-          </div>
-        )}
-        {booting && tab !== 'home' && <div className="banner booting">{bootingText}</div>}
-
-        <div className="banner-dock">
-          <div role="status" aria-live="polite">
-            {banner?.kind === 'success' && <div className="banner success">{banner.text}</div>}
-          </div>
-          <div role="alert">
-            {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
-          </div>
-        </div>
+        {notices}
 
         {panel(
           'home',
           'Home',
           <div className="stack home-stack">
-            <WalletCard agent={agent} busy={busy} onProvision={handleProvisionAgent} />
-            <NextUpCard
-              fundDone={agent !== null}
-              paidCallDone={paidCallDone}
-              capTested={capTested}
-              busy={busy}
-              callStatus={callStatus}
-              capResult={capResult}
-              latestReceipt={latestReceipt}
-              onFund={handleProvisionAgent}
-              onPaidCall={() => runSingleCall(PAID_CALL.endpoint, { ...PAID_CALL.payload }, PAID_CALL.label)}
-              onCapTest={() => {
-                const c = capTestCall(agent, auditTarget, auditNetwork);
-                runSingleCall(c.endpoint, c.payload, c.label);
-              }}
-              onGoTab={setTab}
-            />
-            <LatestReceipt receipt={latestReceipt} onOpen={() => setTab('activity')} />
-            <details className="about-details">
-              <summary>About this demo</summary>
-              <section className="about-group" aria-label="About this demo">
-              <div className="topbar">
-                <div className="brand">
-                  <div className="brand-icon">
-                    <Zap size={21} />
-                  </div>
-                  <div>
-                    <p className="brand-name">
-                      {PRODUCT_NAME} <span className="badge">MPP / HTTP 402</span>
-                    </p>
-                    <p>Autonomous AI Agent Micropayment Gateway &amp; Soroban Spending-Cap Vault on Stellar</p>
-                    <p className="explainer">
-                      {PRODUCT_NAME} lets an AI agent pay for API calls with tiny Stellar Testnet payments,
-                      under a spending cap. Built for judges and developers: follow the 4 steps below.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="status-pills">
-                  <StatusBadge variant="warn">Testnet: no real money</StatusBadge>
-                  <span className="pill">
-                    <span className="dot" />
-                    Network: <strong>stellar:testnet</strong>
-                  </span>
-                  <span className="pill">
-                    Merchant:{' '}
-                    {gateway?.merchantPublicKey ? (
-                      <ExplorerLink kind="account" value={gateway.merchantPublicKey} className="mono">
-                        {shortKey(gateway.merchantPublicKey)} <ExternalLink size={11} />
-                      </ExplorerLink>
-                    ) : pollFailures > 0 ? (
-                      <strong className="pill-offline">Offline</strong>
-                    ) : tab === 'home' ? (
-                      bootingText
-                    ) : (
-                      <strong>…</strong>
-                    )}
-                  </span>
-                  <span className="pill">
-                    Settled: <strong>{gateway?.stats.totalSettledXlm ?? '0.0000'} XLM</strong> (
-                    {gateway?.stats.totalCallsSettled ?? 0} calls)
-                  </span>
-                  {vaultContractId && (
-                    <span className="pill">
-                      Soroban Vault:{' '}
-                      <ExplorerLink kind="contract" value={vaultContractId} className="mono">
-                        {shortKey(vaultContractId)} <ExternalLink size={11} />
-                      </ExplorerLink>
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="security-strip">
-                <span className="sec-chip">
-                  <Lock size={13} /> HMAC-SHA256 Signed 402 Challenges
-                </span>
-                <span className="sec-chip">
-                  <ShieldCheck size={13} /> Horizon Memo + Amount + Recipient Verification
-                </span>
-                <span className="sec-chip">
-                  <Shield size={13} /> Single-Use Replay Lock (HTTP 409)
-                </span>
-                <span className="sec-chip">
-                  <Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor
-                </span>
-              </div>
-              </section>
-            </details>
+            {walletCard}
+            {nextUpCard}
+            {latestReceiptRow}
+            {about}
           </div>
         )}
 
-        {panel(
-          'run',
-          'Run',
-          <EndpointsCard
-            agent={agent}
-            busy={busy}
-            auditTarget={auditTarget}
-            auditNetwork={auditNetwork}
-            streamChunks={streamChunks}
-            capResult={capResult}
-            callStatus={callStatus}
-            onAuditTargetChange={setAuditTarget}
-            onAuditNetworkChange={setAuditNetwork}
-            onRunCall={runSingleCall}
-            onStream={handleStreamInference}
-          />
-        )}
+        {panel('run', 'Run', runCard)}
 
         {panel('activity', 'Activity', <Ledger gateway={gateway} />)}
 
-        {panel(
-          'caps',
-          'Caps',
-          <PolicyCard
-            agent={agent}
-            busy={busy}
-            maxPerCallInput={maxPerCallInput}
-            maxBudgetInput={maxBudgetInput}
-            onMaxPerCallChange={setMaxPerCallInput}
-            onMaxBudgetChange={setMaxBudgetInput}
-            onUpdatePolicy={handleUpdatePolicy}
-            onReplay={handleReplayAttackTest}
-            replayResult={replayResult}
-          />
-        )}
+        {panel('caps', 'Caps', <PolicyCard {...capsProps} {...safetyProps} />)}
 
-        {panel(
-          'developer',
-          'Developer',
-          <Inspector
-            lastRun={lastRun}
-            previousTrace={previousTrace}
-            serverMessage={serverMessage}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-          />
-        )}
+        {panel('developer', 'Developer', inspector)}
       </main>
 
       <BottomMenu active={tab} onChange={setTab} />
 
-      {sheet && (
-        <ResultSheet {...sheet} returnFocusTo={openerRef.current} onClose={() => setSheet(null)} />
-      )}
+      {sheetEl}
     </div>
   );
 }

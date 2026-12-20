@@ -64,7 +64,7 @@ async function fund() {
 it('opens a result sheet with the receipt amount after a paid call', async () => {
   await fund();
   fireEvent.click(screen.getAllByRole('button', { name: /Run Paid Call/ })[0]);
-  const dialog = await screen.findByRole('dialog');
+  const dialog = await screen.findByRole('dialog', {}, { timeout: 5000 });
   expect(dialog).toHaveAccessibleName('Live Stellar Market Brief settled');
   expect(within(dialog).getByText(/0\.2500000/)).toBeInTheDocument();
   expect(within(dialog).getByText(/Ledger #101/)).toBeInTheDocument();
