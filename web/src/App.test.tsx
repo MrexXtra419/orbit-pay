@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { PRODUCT_NAME } from './brand';
 
 const status = {
   name: 'OrbitPay',
@@ -27,7 +28,7 @@ afterEach(() => {
 
 it('renders the dashboard with fetch mocked', async () => {
   render(<App />);
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('OrbitPay');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(PRODUCT_NAME);
   expect(
     screen.getByRole('button', { name: /1-Click Fund Testnet Agent Wallet/i })
   ).toBeEnabled();
