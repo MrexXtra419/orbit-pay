@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react';
-import { shortKey } from '../format';
+import { CopyButton } from './CopyButton';
 import { ExplorerLink } from './ExplorerLink';
+import { ShortId } from './ShortId';
 import type { GatewayStatus } from '../types';
 
 interface LedgerProps {
@@ -21,8 +22,8 @@ export function Ledger({ gateway }: LedgerProps) {
           see real Stellar Testnet transactions appear here.
         </p>
       ) : (
-        <div className="table-wrap">
-          <table>
+        <div className="table-wrap ledger-wrap">
+          <table className="ledger-table">
             <thead>
               <tr>
                 <th>Challenge ID</th>
@@ -35,13 +36,17 @@ export function Ledger({ gateway }: LedgerProps) {
             <tbody>
               {gateway.receipts.map((r) => (
                 <tr key={r.txHash}>
-                  <td className="mono">{r.challengeId}</td>
-                  <td className="mono">
+                  <td className="mono" data-label="Challenge ID">
+                    <span>{r.challengeId}</span> <CopyButton value={r.challengeId} label="challenge ID" />
+                  </td>
+                  <td className="mono" data-label="Amount">
                     <strong>{r.amount} XLM</strong>
                   </td>
-                  <td className="mono">#{r.ledger ?? 'live'}</td>
-                  <td className="mono">{shortKey(r.payer)}</td>
-                  <td>
+                  <td className="mono" data-label="Ledger">#{r.ledger ?? 'live'}</td>
+                  <td data-label="Payer">
+                    <ShortId value={r.payer} label="payer" />
+                  </td>
+                  <td data-label="Proof">
                     <ExplorerLink kind="tx" value={r.txHash} className="mono">
                       Stellar Expert <ExternalLink size={11} />
                     </ExplorerLink>

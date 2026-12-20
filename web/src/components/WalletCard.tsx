@@ -1,6 +1,7 @@
-import { ExternalLink, Sparkles, Wallet } from 'lucide-react';
-import { shortKey } from '../format';
-import { ExplorerLink } from './ExplorerLink';
+import { Sparkles, Wallet } from 'lucide-react';
+import { meterPercent } from '../meter';
+import { ShortId } from './ShortId';
+import { StatusBadge } from './StatusBadge';
 import type { AgentState } from '../types';
 
 interface WalletCardProps {
@@ -11,10 +12,7 @@ interface WalletCardProps {
 
 export function WalletCard({ agent, busy, onProvision }: WalletCardProps) {
   const budgetPct = agent
-    ? Math.min(
-        100,
-        Math.round((agent.policy.spentXlm / Math.max(agent.policy.maxSessionBudgetXlm, 0.0001)) * 100)
-      )
+    ? meterPercent(agent.policy.spentXlm, agent.policy.maxSessionBudgetXlm).pct
     : 0;
 
   return (
@@ -45,19 +43,25 @@ export function WalletCard({ agent, busy, onProvision }: WalletCardProps) {
               ? 'Funding via Stellar Friendbot...'
               : '1-Click Fund Testnet Agent Wallet'}
           </button>
+          <p className="muted helper-line">Testnet money only: no real funds are used.</p>
         </>
       ) : (
         <div>
           <div className="kv-row">
             <span className="muted">Public Key</span>
-            <ExplorerLink kind="account" value={agent.publicKey} className="mono">
-              {shortKey(agent.publicKey)} <ExternalLink size={11} />
-            </ExplorerLink>
+            <ShortId kind="account" value={agent.publicKey} label="public key" />
           </div>
-          <div className="kv-row">
+          <div className="kv-row balance-row">
             <span className="muted">Live Testnet Balance</span>
-            <strong className="mono">{agent.balanceXlm} XLM</strong>
+            <strong className="mono balance-hero">{agent.balanceXlm} XLM</strong>
           </div>
+          {agent.policy.active === false && (
+            <p className="frozen-line">
+              <StatusBadge variant="error">
+                Frozen: this agent cannot spend until it is re-enabled.
+              </StatusBadge>
+            </p>
+          )}
           <div className="kv-row">
             <span className="muted">Delegated Spend</span>
             <strong className="mono">
