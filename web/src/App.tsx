@@ -275,7 +275,7 @@ export function App() {
             ) : pollFailures > 0 ? (
               <strong className="pill-offline">Offline</strong>
             ) : (
-              <strong>Booting...</strong>
+              <strong>Booting... (the API may take up to a minute to wake up)</strong>
             )}
           </span>
           <span className="pill">
@@ -315,7 +315,7 @@ export function App() {
 
       {pollFailures > 0 && (
         <div className="banner offline" role="status">
-          API server offline — retrying…
+          API server offline — retrying… (it may be waking up; this can take up to a minute)
         </div>
       )}
 

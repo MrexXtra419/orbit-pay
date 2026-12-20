@@ -275,8 +275,8 @@ How the web app calls the API (all through `web/src/api.ts`):
 
 What a user sees, in order (assuming the host holds the first request until the API is awake; if it answers early with a 502/503
 page or the connection fails, skip to the offline banner):
-1. Page loads at once (static site). The Merchant pill shows `web/src/App.tsx:278` (`<strong>Booting...</strong>`) and nothing else
-   changes: no explanation, no timer, for as long as the first poll is pending (about a minute).
+1. Page loads at once (static site). The Merchant pill shows `web/src/App.tsx:278` (`<strong>Booting... (the API may take up to a minute to wake up)</strong>`) and nothing else
+   changes (the explanation was added on day 4), no timer, for as long as the first poll is pending (about a minute).
 2. All buttons that need an agent stay disabled until an agent exists; "1-Click Fund" is clickable. Clicking it while the API sleeps shows
    `web/src/components/WalletCard.tsx:44` (`? 'Funding via Stellar Friendbot...'`) with every button disabled (busy) until the call ends. There is no
    cancel and no "still waiting" message.
@@ -285,7 +285,7 @@ page or the connection fails, skip to the offline banner):
 4. When the API wakes, the pending polls return, the pill shows the merchant address and the banner (if any) disappears.
 
 ### Questions
-- **Smallest fix (recommended, text only, one line):** change `web/src/App.tsx:278` from `Booting...` to
+- **Smallest fix (DONE day 4, text only; Glory's OK still wanted because the visible text changed):** change `web/src/App.tsx:278` from `Booting...` to
   `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:318` the same way.
   No logic change, no new state, no new dependency. Needs Glory's OK because it changes visible text.
 - **Next smallest (logic):** give `web/src/api.ts:34` an abort timeout (for example 90 s) so a stuck call ends with a readable message instead of staying pending, and skip a poll while the previous one is still pending (`web/src/App.tsx:47`).

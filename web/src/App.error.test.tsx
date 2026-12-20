@@ -94,5 +94,5 @@ it('happy path shows no offline notice and keeps the merchant link', async () =>
   expect(await screen.findByText(/7 calls/)).toBeInTheDocument();
   expect(screen.queryByText(/API server offline/)).not.toBeInTheDocument();
   expect(screen.queryByText('Offline')).not.toBeInTheDocument();
-  expect(screen.queryByText('Booting...')).not.toBeInTheDocument();
+  expect(screen.queryByText(/Booting\.\.\./)).not.toBeInTheDocument();
 });
