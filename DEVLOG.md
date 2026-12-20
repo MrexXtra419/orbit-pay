@@ -88,3 +88,10 @@ Chronological log of major milestones, architectural decisions, and on-chain ver
 - Deploy `server/` on Render (`render.yaml`) and `web/` on Vercel (`web/vercel.json`) to publish a live HTTPS URL.
 - Polish `web/` UX & visual inspection for decoded HTTP 402 headers (Lane C).
 - Record 2-minute walkthrough video and finalize DoraHacks BUIDL submission before Dec 29, 2026.
+
+## 2026-12-20 Lane C day 4 (web/)
+- Judge run-through of `main` (`994bfd2`) in a fresh folder: two failures outside `web/` stop a judge (API needs `npm run build` first; `npm test` fails 3 server tests before the build). Details and owners in `web/LANE_C_NOTES.md` "Judge run-through".
+- Added `web/README.md` plus a test that fails if a script it names is missing.
+- API wake-up: the Booting pill and offline banner now say the API may take up to a minute (text only).
+- Stellar Expert links (account, contract, tx) are built from API values with `rel="noopener noreferrer"`; no tx hash is shown for vault contract calls (question for Isaiah in the notes).
+- Notes hold a 90-second demo click path with sources, checked by `web/src/demoPath.test.ts`.

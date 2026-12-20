@@ -348,6 +348,8 @@ Every link goes to `https://stellar.expert/explorer/testnet/{account|contract|tx
 pill (contract), settlement Ledger "Proof" and stream chunk hashes (tx), the agent's public key in the wallet card (account).
 The Inspector and Wire Trace show no hash, contract ID or public key as text, so nothing is linked there.
 Tests: `explorer.test.ts`, `ExplorerLink.test.tsx`, `Ledger.test.tsx`, `WalletCard.test.tsx`, `EndpointsCard.test.tsx`, `App.vault.test.tsx`.
+Open (web-only, not fixed): on a 390 px phone the Ledger table scrolls sideways and the "Proof" (Stellar Expert) column is off-screen until the
+table is scrolled (the Payer column is clipped; the table wrapper already has `overflow-x: auto`). Stream chunk links are visible. A later fix could hide Payer on narrow screens.
 Line references in this file were moved to follow the code (`App.tsx` and `EndpointsCard.tsx` shifted by an import line, `WalletCard.tsx` by one).
 
 ## 90-second demo click path (day 4, notes only)
