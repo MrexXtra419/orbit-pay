@@ -1893,6 +1893,10 @@ button.latest-receipt:hover {
 }
 
 @media (max-width: 400px) {
+  .next-status {
+    padding: 8px 10px;
+  }
+
   .call-desc {
     -webkit-line-clamp: 1;
     line-clamp: 1;

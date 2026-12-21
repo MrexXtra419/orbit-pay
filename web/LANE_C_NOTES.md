@@ -297,13 +297,13 @@ page or the connection fails, skip to the offline banner):
 2. All buttons that need an agent stay disabled until an agent exists; "1-Click Fund" is clickable. Clicking it while the API sleeps shows
    `web/src/components/WalletCard.tsx:40` (`? 'Funding via Stellar Friendbot...'`) with every button disabled (busy) until the call ends. There is no
    cancel and no "still waiting" message.
-3. If a poll fails (early 502/503, dropped connection), the amber banner `web/src/App.tsx:535` (`API server offline`) appears with
+3. If a poll fails (early 502/503, dropped connection), the amber banner `web/src/App.tsx:536` (`API server offline`) appears with
    "retrying…" and the pill reads Offline; it clears by itself on the first successful poll. This is accurate but reads like an outage, not a wake-up.
 4. When the API wakes, the pending polls return, the pill shows the merchant address and the banner (if any) disappears.
 
 ### Questions
 - **Smallest fix (DONE day 4, text only; Glory's OK still wanted because the visible text changed):** change `web/src/App.tsx:376` from `Booting...` to
-  `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:535` the same way.
+  `Booting... (the API may take up to a minute to wake up)`, and extend the offline banner at `web/src/App.tsx:536` the same way.
   No logic change, no new state, no new dependency. Needs Glory's OK because it changes visible text.
 - **Next smallest (logic):** give `web/src/api.ts:34` an abort timeout (for example 90 s) so a stuck call ends with a readable message instead of staying pending, and skip a poll while the previous one is still pending (`web/src/App.tsx:91`).
 - **Outside web/ (for Isaiah or Glory):** keep the API warm (an uptime pinger on the server's health endpoint every few minutes, or a plan that does not sleep), and

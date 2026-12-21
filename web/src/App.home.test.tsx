@@ -23,21 +23,25 @@ const receipt = {
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s });
 
 let receipts: unknown[] = [];
+let blockedSpent = 0; // spent reported by the server in the blocked response
+let capXlm = 0.5; // per-call cap the mocked agent is provisioned with
 
 beforeEach(() => {
   receipts = [];
+  blockedSpent = 0;
+  capXlm = 0.5;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const u = String(url);
       if (u.endsWith('/api/agent/provision'))
-        return json({ publicKey: AGENT_KEY, balanceXlm: '10000', explorerUrl: 'https://stellar.expert/x', policy });
+        return json({ publicKey: AGENT_KEY, balanceXlm: '10000', explorerUrl: 'https://stellar.expert/x', policy: { ...policy, maxPerCallXlm: capXlm } });
       if (u.includes('/run')) {
         const body = JSON.parse(String(init?.body));
         if (body.endpoint === '/api/ai/deep-audit')
-          return json({ status: 'policy_blocked', reason: 'Per-call cap exceeded', policy });
+          return json({ status: 'policy_blocked', reason: 'Per-call cap exceeded', policy: { ...policy, maxPerCallXlm: capXlm, spentXlm: blockedSpent } });
         receipts = [receipt];
-        return json({ status: 'settled', data: { content: 'hi' }, receipt, policy });
+        return json({ status: 'settled', data: { content: 'hi' }, receipt, policy: { ...policy, maxPerCallXlm: capXlm } });
       }
       return json({ ...baseStatus, receipts });
     })
@@ -101,11 +105,40 @@ it('(c) step 3 primary runs the over-cap call; blocked box is red; Step 4 of 4, 
   await screen.findByText(/Policy Guard Blocked/);
   const box = screen.getByTestId('next-status');
   expect(box).toHaveClass('next-status--bad');
-  expect(box).toHaveTextContent('Per-call cap exceeded');
+  expect(box).toHaveTextContent('Blocked before signing. 0.80 is over your 0.50 cap. No money moved.');
   expect(chip()).toHaveTextContent('Step 4 of 4');
   expect(screen.getByTestId('next-footnote')).toHaveTextContent('Last step');
   const calls = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(([u]) => String(u).includes('/run'));
   expect(JSON.parse(String(calls[1][1].body)).endpoint).toBe('/api/ai/deep-audit');
+});
+
+it('blocked box with money spent does not claim no money moved and states the spent amount', async () => {
+  blockedSpent = 0.05;
+  await paidCallFromHome();
+  fireEvent.click(primary());
+  await screen.findByText(/Policy Guard Blocked/);
+  const box = screen.getByTestId('next-status');
+  expect(box).toHaveClass('next-status--bad');
+  expect(box.textContent).not.toMatch(/No money moved/i);
+  expect(box).toHaveTextContent('Blocked by the cap. 0.05 XLM was spent by this call.');
+});
+
+it('blocked box shows the agent\'s real per-call cap, not a fixed number', async () => {
+  capXlm = 0.2;
+  await paidCallFromHome();
+  fireEvent.click(primary());
+  await screen.findByText(/Policy Guard Blocked/);
+  expect(screen.getByTestId('next-status')).toHaveTextContent(
+    'Blocked before signing. 0.80 is over your 0.20 cap. No money moved.',
+  );
+});
+
+it('blocked box text has no ellipsis character (the sentence must be fully visible)', async () => {
+  await paidCallFromHome();
+  fireEvent.click(primary());
+  await screen.findByText(/Policy Guard Blocked/);
+  const text = screen.getByTestId('next-status').textContent ?? '';
+  expect(text).not.toMatch(/\u2026|\.\.\./);
 });
 
 it('footnotes name the next step and step 4 primary opens the newest receipt link', async () => {

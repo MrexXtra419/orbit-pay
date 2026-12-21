@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { txUrl } from '../explorer';
 import { STEPS, TryItSteps, currentStepIndex } from './TryItSteps';
+import { PRICES } from './EndpointsCard';
 import type { CallStatus, CapResult } from './EndpointsCard';
 import type { MppReceipt } from '../types';
 
@@ -14,6 +15,8 @@ interface NextUpCardProps {
   busy: string | null;
   callStatus: CallStatus;
   capResult: CapResult | null;
+  /** The agent's per-call cap in XLM (null before funding). */
+  maxPerCallXlm: number | null;
   /** Newest settled receipt (used by step 4). */
   latestReceipt: MppReceipt | null;
   onFund: () => void;
@@ -29,6 +32,7 @@ export function NextUpCard({
   busy,
   callStatus,
   capResult,
+  maxPerCallXlm,
   latestReceipt,
   onFund,
   onPaidCall,
@@ -40,11 +44,18 @@ export function NextUpCard({
   const anyBusy = busy !== null;
 
   const blocked = callStatus.kind === 'blocked';
-  const statusText = blocked
-    ? capResult
-      ? `Blocked by the spending cap: ${capResult.reason}`
-      : 'Blocked: this call stopped at the spending cap.'
-    : step.hint;
+  let statusText = step.hint;
+  if (blocked) {
+    if (!capResult) {
+      statusText = 'Blocked: this call stopped at the spending cap.';
+    } else if (capResult.spentDelta === 0 && maxPerCallXlm !== null) {
+      statusText = `Blocked before signing. ${PRICES.cap.toFixed(2)} is over your ${maxPerCallXlm.toFixed(2)} cap. No money moved.`;
+    } else if (capResult.spentDelta === 0) {
+      statusText = 'Blocked before signing. No money moved.';
+    } else {
+      statusText = `Blocked by the cap. ${capResult.spentDelta.toFixed(2)} XLM was spent by this call.`;
+    }
+  }
 
   let primary: ReactNode;
   let secondary: [string, TargetTab] | null = null;

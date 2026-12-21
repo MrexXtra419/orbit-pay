@@ -107,3 +107,15 @@ it('the result sheet is a centered dialog of at most 420px from 1000px up', () =
 it('the segmented control is 44px high', () => {
   expect(rule('.seg-btn')).toMatch(/min-height:\s*44px/);
 });
+
+it('the Home status box is never clipped or ellipsised and tightens its padding at <=400px', () => {
+  for (const sel of ['.next-status', '.next-status--bad']) {
+    const r = rule(sel);
+    expect(r).not.toMatch(/text-overflow/);
+    expect(r).not.toMatch(/line-clamp/);
+    expect(r).not.toMatch(/overflow:\s*hidden/);
+  }
+  const m = media('(max-width: 400px)');
+  expect(m).toMatch(/\.next-status\s*\{[^}]*padding:\s*8px 10px/);
+  expect(m).not.toMatch(/\.next-status[^{]*\{[^}]*(text-overflow|line-clamp)/);
+});

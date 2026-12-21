@@ -482,6 +482,7 @@ export function App() {
       busy={busy}
       callStatus={callStatus}
       capResult={capResult}
+      maxPerCallXlm={agent?.policy.maxPerCallXlm ?? null}
       latestReceipt={latestReceipt}
       onFund={handleProvisionAgent}
       onPaidCall={() => runSingleCall(PAID_CALL.endpoint, { ...PAID_CALL.payload }, PAID_CALL.label)}
