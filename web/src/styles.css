@@ -1858,8 +1858,7 @@ button.latest-receipt:hover {
 
 .banner-dock .banner {
   margin: 8px 0 0;
-  max-height: 56px;
-  overflow: auto;
+  overflow-wrap: anywhere;
   pointer-events: auto;
   box-shadow: 0 4px 14px rgba(18, 22, 66, 0.18);
 }

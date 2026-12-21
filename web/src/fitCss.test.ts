@@ -43,6 +43,17 @@ it('success/error banners live in a fixed overlay under the header, not in the f
   expect(z).toBeLessThan(headerZ);
 });
 
+it('the banner grows to fit its text: no cap, no clipping, long strings wrap', () => {
+  const bad = /max-height|overflow(-x|-y)?:\s*(auto|hidden|scroll|clip)|line-clamp|text-overflow/;
+  const all = media('(min-width: 1000px)');
+  for (const sel of ['.banner-dock', '.banner-dock .banner']) {
+    expect(rule(sel), sel).not.toMatch(bad);
+  }
+  expect(rule('.banner-dock', all)).not.toMatch(bad);
+  expect(rule('.banner-dock .banner')).toMatch(/overflow-wrap:\s*(anywhere|break-word)/);
+  expect(rule('.banner-dock')).toMatch(/position:\s*fixed/);
+});
+
 it('the call status line reserves its height so a result never moves the layout', () => {
   expect(rule('.run-card .call-status')).toMatch(/min-height:\s*\d+px/);
 });

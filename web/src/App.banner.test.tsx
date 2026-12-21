@@ -62,3 +62,13 @@ it('an error banner stays until the next action', async () => {
   });
   expect(screen.getByText('Friendbot unavailable')).toBeInTheDocument();
 });
+
+it('the full funded banner text (3 lines at 360px) is in the status region, untruncated', async () => {
+  render(<App />);
+  await act(async () => {});
+  fireEvent.click(screen.getByRole('button', { name: /1-Click Fund Testnet Agent Wallet/i }));
+  await act(async () => {});
+  const full = 'Funded real Stellar Testnet agent (GAAAAA...AAAAAA) with 10000 XLM via Friendbot.';
+  const region = screen.getAllByRole('status').find((el) => el.parentElement?.classList.contains('banner-dock'))!;
+  expect(region.textContent).toBe(full);
+});
