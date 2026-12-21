@@ -119,3 +119,17 @@ it('the Home status box is never clipped or ellipsised and tightens its padding 
   expect(m).toMatch(/\.next-status\s*\{[^}]*padding:\s*8px 10px/);
   expect(m).not.toMatch(/\.next-status[^{]*\{[^}]*(text-overflow|line-clamp)/);
 });
+
+it('the stream box is a collapsed-by-default details: 44px summary, its own scrolling list', () => {
+  expect(rule('.stream-box > summary')).toMatch(/min-height:\s*44px/);
+  const list = rule('.stream-box .stream-list');
+  expect(list).toMatch(/overflow-y:\s*auto/);
+  expect(list).toMatch(/max-height:\s*\d+px/);
+});
+
+it('on phones the open stream list is short enough that the Run tab still fits (max-height <= 80px)', () => {
+  const m = media('(max-width: 767px)');
+  const h = m.match(/\.stream-box \.stream-list\s*\{[^}]*max-height:\s*(\d+)px/);
+  expect(h).not.toBeNull();
+  expect(Number(h![1])).toBeLessThanOrEqual(80);
+});

@@ -232,22 +232,29 @@ export function EndpointsCard({
       </div>
 
       {streamChunks.length > 0 && (
-        <div className="stream-box">
-          <div style={{ marginBottom: 6, color: 'var(--accent)', fontWeight: 600 }}>
-            Live Metered Stellar Telemetry Stream ({streamChunks.length}/3 chunks settled):
-          </div>
-          {streamChunks.map((c) => (
-            <div key={c.txHash} className="stream-line">
-              <div>{c.content}</div>
-              <div className="muted" style={{ fontSize: '0.75rem', marginTop: 2 }}>
-                Verified Tx:{' '}
-                <ExplorerLink kind="tx" value={c.txHash}>
-                  {shortKey(c.txHash)} <ExternalLink size={10} />
-                </ExplorerLink>
-              </div>
+        <details className="stream-box">
+          <summary>
+            {streamChunks.length >= 3
+              ? `Stream: ${streamChunks.length} of 3 chunks settled`
+              : `Stream: chunk ${streamChunks.length} of 3 settled`}
+          </summary>
+          <div className="stream-list">
+            <div style={{ marginBottom: 6, color: 'var(--accent)', fontWeight: 600 }}>
+              Live Metered Stellar Telemetry Stream ({streamChunks.length}/3 chunks settled):
             </div>
-          ))}
-        </div>
+            {streamChunks.map((c) => (
+              <div key={c.txHash} className="stream-line">
+                <div>{c.content}</div>
+                <div className="muted" style={{ fontSize: '0.75rem', marginTop: 2 }}>
+                  Verified Tx:{' '}
+                  <ExplorerLink kind="tx" value={c.txHash}>
+                    {shortKey(c.txHash)} <ExternalLink size={10} />
+                  </ExplorerLink>
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
       )}
     </section>
   );

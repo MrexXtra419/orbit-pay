@@ -572,10 +572,32 @@ a:hover {
   background: var(--page);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 12px;
+  padding: 0 12px;
   margin-top: 12px;
   font-family: var(--mono);
   font-size: 0.79rem;
+}
+
+.stream-box > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.stream-box .stream-list {
+  max-height: 110px;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+
+/* Phone: leave the Run tab inside the screen even with the list open (96px of slack at 360x800). */
+@media (max-width: 767px) {
+  .stream-box .stream-list {
+    max-height: 76px;
+  }
 }
 
 .stream-line {
