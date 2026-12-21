@@ -120,7 +120,7 @@ function WireStepView({ item, open, onToggle }: { item: WireStep; open: boolean;
   const hasHeaders = requestHeaders.length > 0 || responseHeaders.length > 0;
   const rawJson = JSON.stringify(item.detail, null, 2);
   return (
-    <div className="trace-step">
+    <li className="trace-step">
       <button type="button" className="trace-step-head wire-toggle" aria-expanded={open} onClick={onToggle}>
         <span className="wire-title">
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -175,11 +175,11 @@ function WireStepView({ item, open, onToggle }: { item: WireStep; open: boolean;
           </div>
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
-export function WireTrace({ steps }: { steps: WireStep[] }) {
+export function WireTrace({ steps, controls = true }: { steps: WireStep[]; controls?: boolean }) {
   const [openSet, setOpenSet] = useState<Set<number>>(() => new Set([0]));
   function toggle(i: number) {
     setOpenSet((prev) => {
@@ -189,20 +189,22 @@ export function WireTrace({ steps }: { steps: WireStep[] }) {
     });
   }
   return (
-    <div>
-      <div className="wire-controls">
-        <button type="button" className="btn btn-secondary" onClick={() => setOpenSet(new Set(steps.map((_, i) => i)))}>
-          Expand all
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={() => setOpenSet(new Set())}>
-          Collapse all
-        </button>
-      </div>
-      <div className="trace-list">
+    <div className="trace-dark">
+      {controls && (
+        <div className="wire-controls">
+          <button type="button" className="btn btn-secondary" onClick={() => setOpenSet(new Set(steps.map((_, i) => i)))}>
+            Expand all
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setOpenSet(new Set())}>
+            Collapse all
+          </button>
+        </div>
+      )}
+      <ol className="trace-list">
         {steps.map((item, i) => (
           <WireStepView key={`${i}-${item.step}`} item={item} open={openSet.has(i)} onToggle={() => toggle(i)} />
         ))}
-      </div>
+      </ol>
     </div>
   );
 }

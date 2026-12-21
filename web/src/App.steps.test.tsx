@@ -70,14 +70,18 @@ it('steps follow real state: empty -> fund -> paid call -> cap blocked', async (
   expect(ticked(0)).toBe(true);
   expect(current()).toBe(1);
 
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
   fireEvent.click(screen.getAllByRole('button', { name: /Run Paid Call/ })[0]);
   await screen.findByText(/settled 0.2500000 XLM/);
+  fireEvent.click(screen.getByRole('button', { name: 'Home' }));
   expect(ticked(1)).toBe(true);
   expect(current()).toBe(2);
   expect(ticked(2)).toBe(false);
 
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
   fireEvent.click(screen.getByRole('button', { name: /Run Audit \/ Test Cap/ }));
   await screen.findByText(/Policy Guard Blocked/);
+  fireEvent.click(screen.getByRole('button', { name: 'Home' }));
   expect(ticked(2)).toBe(true);
   expect(current()).toBe(3);
   expect(ticked(3)).toBe(false);

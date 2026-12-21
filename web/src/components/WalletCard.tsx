@@ -1,4 +1,4 @@
-import { Sparkles, Wallet } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { meterPercent } from '../meter';
 import { ShortId } from './ShortId';
 import { StatusBadge } from './StatusBadge';
@@ -16,71 +16,86 @@ export function WalletCard({ agent, busy, onProvision }: WalletCardProps) {
     : 0;
 
   return (
-    <section className="card">
-      <div className="card-header">
-        <h2 className="card-title">
-          <Wallet size={17} /> 1. Autonomous Agent Wallet
-        </h2>
-        <span className={`badge ${agent ? 'ok' : ''}`}>
-          {agent ? 'TESTNET LIVE' : 'NOT FUNDED'}
-        </span>
-      </div>
+    <section className="card wallet-card" aria-labelledby="wallet-title">
+      <div className="wallet-row">
+        <div className="wallet-id">
+          <h2 id="wallet-title" className="wallet-label">
+            Agent wallet
+          </h2>
+          <span className={`wallet-state${agent ? ' wallet-state--ok' : ''}`}>
+            <span className="wallet-dot" aria-hidden="true" />
+            {agent ? 'Funded' : 'Not funded'}
+            <span className="sr-only">{agent ? 'TESTNET LIVE' : 'NOT FUNDED'}</span>
+          </span>
+        </div>
 
-      {!agent ? (
-        <>
-          <p className="muted" style={{ fontSize: '0.83rem', marginTop: 0 }}>
-            Provision a real Stellar Testnet keypair funded with 10,000 Testnet XLM via
-            Friendbot. Every call settles a real transaction verifiable on Stellar Expert.
-          </p>
+        {agent ? (
+          <ShortId kind="account" value={agent.publicKey} label="public key" />
+        ) : (
           <button
             type="button"
-            className="btn btn-primary btn-full"
+            className="btn btn-primary wallet-fund"
+            aria-label={
+              busy === 'provision'
+                ? 'Funding via Stellar Friendbot...'
+                : '1-Click Fund Testnet Agent Wallet'
+            }
             onClick={onProvision}
             disabled={busy !== null}
           >
-            <Sparkles size={16} />
-            {busy === 'provision'
-              ? 'Funding via Stellar Friendbot...'
-              : '1-Click Fund Testnet Agent Wallet'}
+            <Sparkles size={16} aria-hidden="true" />
+            {busy === 'provision' ? 'Funding...' : '1-Click Fund'}
           </button>
-          <p className="muted helper-line">Testnet money only: no real funds are used.</p>
-        </>
-      ) : (
-        <div>
-          <div className="kv-row">
-            <span className="muted">Public Key</span>
-            <ShortId kind="account" value={agent.publicKey} label="public key" />
-          </div>
-          <div className="kv-row balance-row">
-            <span className="muted">Live Testnet Balance</span>
-            <strong className="mono balance-hero">{agent.balanceXlm} XLM</strong>
-          </div>
-          {agent.policy.active === false && (
-            <p className="frozen-line">
-              <StatusBadge variant="error">
-                Frozen: this agent cannot spend until it is re-enabled.
-              </StatusBadge>
-            </p>
-          )}
-          <div className="kv-row">
-            <span className="muted">Delegated Spend</span>
-            <strong className="mono">
-              {agent.policy.spentXlm.toFixed(2)} / {agent.policy.maxSessionBudgetXlm.toFixed(2)} XLM
-            </strong>
-          </div>
+        )}
+      </div>
 
-          <div className="progress-track" aria-label="Session budget usage">
-            <div
-              className={`progress-fill ${budgetPct >= 80 ? 'near-limit' : ''}`}
-              style={{ width: `${budgetPct}%` }}
-            />
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
-            <span className="muted">{budgetPct}% of session budget used</span>
-            <span className="muted">{agent.policy.callsCount} calls settled</span>
-          </div>
-        </div>
+      {agent && agent.policy.active === false && (
+        <p className="frozen-line">
+          <StatusBadge variant="error">
+            Frozen: this agent cannot spend until it is re-enabled.
+          </StatusBadge>
+        </p>
       )}
+
+      <details className="wallet-details">
+        <summary>
+          {agent ? (
+            <span>{agent.policy.callsCount} calls settled</span>
+          ) : (
+            <span>Testnet money only: no real funds are used.</span>
+          )}
+          <span className="wallet-details-toggle">Details</span>
+        </summary>
+        {!agent ? (
+          <p className="muted wallet-note">
+            Provision a real Stellar Testnet keypair funded with 10,000 Testnet XLM via
+            Friendbot. Every call settles a real transaction verifiable on Stellar Expert.
+          </p>
+        ) : (
+          <div>
+            <div className="kv-row balance-row">
+              <span className="muted">Live Testnet Balance</span>
+              <strong className="mono balance-hero">{agent.balanceXlm} XLM</strong>
+            </div>
+            <div className="kv-row">
+              <span className="muted">Delegated Spend</span>
+              <strong className="mono">
+                {agent.policy.spentXlm.toFixed(2)} / {agent.policy.maxSessionBudgetXlm.toFixed(2)} XLM
+              </strong>
+            </div>
+            <div className="progress-track" aria-label="Session budget usage">
+              <div
+                className={`progress-fill ${budgetPct >= 80 ? 'near-limit' : ''}`}
+                style={{ width: `${budgetPct}%` }}
+              />
+            </div>
+            <div className="wallet-budget-text">
+              <span className="muted">{budgetPct}% of session budget used</span>
+              <span className="muted">Testnet money only: no real funds are used.</span>
+            </div>
+          </div>
+        )}
+      </details>
     </section>
   );
 }

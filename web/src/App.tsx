@@ -1,21 +1,32 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Activity, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Activity, Code2, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-react';
 import { requestJson } from './api';
 import { PRODUCT_NAME } from './brand';
 import { config } from './config';
 import { plainError } from './errors';
 import { shortKey } from './format';
 import { ExplorerLink } from './components/ExplorerLink';
-import { EndpointsCard } from './components/EndpointsCard';
+import { EndpointsCard, PAID_CALL, capTestCall } from './components/EndpointsCard';
 import type { AuditNetwork, CallStatus, CapResult, StreamChunk } from './components/EndpointsCard';
 import { Inspector } from './components/Inspector';
 import type { InspectorTab } from './components/Inspector';
+import { ResultSheet } from './components/ResultSheet';
+import type { SheetInfo } from './components/ResultSheet';
 import { Ledger } from './components/Ledger';
-import { TryItSteps } from './components/TryItSteps';
-import { PolicyCard } from './components/PolicyCard';
+import { NextUpCard } from './components/NextUpCard';
+import { LatestReceipt } from './components/LatestReceipt';
+import { PolicyCard, SafetyCard, SpendingCapsCard } from './components/PolicyCard';
 import { WalletCard } from './components/WalletCard';
 import { StatusBadge } from './components/StatusBadge';
-import type { AgentState, GatewayStatus, RunResult } from './types';
+import { AppHeader } from './components/AppHeader';
+import { BottomMenu } from './components/BottomMenu';
+import type { Tab } from './components/BottomMenu';
+import { useIsDesktop } from './useIsDesktop';
+import type { AgentState, GatewayStatus, RunResult, WireStep } from './types';
+
+type ColView = 'activity' | 'developer';
+const FIRST_CONTROL = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]';
 
 
 export function App() {
@@ -27,10 +38,25 @@ export function App() {
   const [auditTarget, setAuditTarget] = useState('');
   const [auditNetwork, setAuditNetwork] = useState<AuditNetwork>('stellar:testnet');
   const [activeTab, setActiveTab] = useState<InspectorTab>('data');
+  const [tab, setTab] = useState<Tab>('home');
+  const isDesktop = useIsDesktop();
+  // Desktop only: which card column 3 shows. Lives here so a resize keeps it.
+  const [colView, setColView] = useState<ColView>('activity');
+  const runRef = useRef<HTMLDivElement>(null);
+  const capsRef = useRef<HTMLDivElement>(null);
+  const activityTabRef = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [replayResult, setReplayResult] = useState<{ httpStatus: number; message: string } | null>(null);
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [lastRun, setLastRun] = useState<RunResult | null>(null);
   const [streamChunks, setStreamChunks] = useState<StreamChunk[]>([]);
+  // Developer tab: the trace a newer run replaced, and the raw text of the last failed call.
+  const [previousTrace, setPreviousTrace] = useState<WireStep[] | null>(null);
+  const [serverMessage, setServerMessage] = useState<string | null>(null);
+  const lastRunRef = useRef<RunResult | null>(null);
+  // Result sheet (after a settled call) and the control to give focus back to.
+  const [sheet, setSheet] = useState<SheetInfo | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   // UI-only progress flags for the Try it strip (this session).
   const [paidCallDone, setPaidCallDone] = useState(false);
@@ -53,15 +79,40 @@ export function App() {
     }
   }, []);
 
+  // Success banners clear themselves; error banners stay until the next action.
+  useEffect(() => {
+    if (banner?.kind !== 'success') return;
+    const t = setTimeout(() => setBanner(null), 6000);
+    return () => clearTimeout(t);
+  }, [banner]);
+
   useEffect(() => {
     fetchGatewayStatus();
     const timer = setInterval(fetchGatewayStatus, 8000);
     return () => clearInterval(timer);
   }, [fetchGatewayStatus]);
 
+  function recordRun(result: RunResult) {
+    const before = lastRunRef.current;
+    if (before?.wireTrace?.length && result.wireTrace?.length) setPreviousTrace(before.wireTrace);
+    lastRunRef.current = result;
+    setLastRun(result);
+  }
+
+  // The Developer tab keeps raw server text only where plain English replaced it;
+  // an unchanged message is already visible in the banner.
+  function noteServerMessage(raw: string) {
+    setServerMessage(plainError(raw) !== raw ? raw : null);
+  }
+
+  function rememberOpener() {
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+
   async function handleProvisionAgent() {
     setBusy('provision');
     setBanner(null);
+    setServerMessage(null);
     try {
       const { res, data } = await requestJson<any>('/api/agent/provision', {
         method: 'POST',
@@ -82,7 +133,9 @@ export function App() {
       });
       await fetchGatewayStatus();
     } catch (err) {
-      setBanner({ kind: 'error', text: err instanceof Error ? err.message : String(err) });
+      const raw = err instanceof Error ? err.message : String(err);
+      noteServerMessage(raw);
+      setBanner({ kind: 'error', text: plainError(raw) });
     } finally {
       setBusy(null);
     }
@@ -125,6 +178,7 @@ export function App() {
       setBanner({ kind: 'error', text: 'Provision a Testnet Agent Wallet first (Step 1).' });
       return;
     }
+    rememberOpener();
     setBusy(endpoint);
     setBanner(null);
     setCallStatus({ kind: 'running' });
@@ -134,7 +188,7 @@ export function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ endpoint, payload }),
       });
-      setLastRun(result);
+      recordRun(result);
       setActiveTab(result.status === 'policy_blocked' ? 'wire' : 'data');
 
       if (result.policy) {
@@ -169,14 +223,23 @@ export function App() {
           kind: 'success',
           text: `${label} settled ${result.receipt.amount} XLM on Stellar Testnet (Ledger #${result.receipt.ledger ?? 'live'}).`,
         });
+        setSheet({
+          title: `${label} settled`,
+          amount: result.receipt.amount,
+          ledger: result.receipt.ledger ?? 'live',
+          txHash: result.receipt.txHash,
+        });
       } else {
         const failure = plainError((result as { error?: string }).error || 'Call failed');
+        noteServerMessage(String((result as { error?: string }).error || 'Call failed'));
         setCallStatus({ kind: 'error', message: failure });
         setBanner({ kind: 'error', text: failure });
       }
       await fetchGatewayStatus();
     } catch (err) {
-      const failure = plainError(err instanceof Error ? err.message : String(err));
+      const raw = err instanceof Error ? err.message : String(err);
+      noteServerMessage(raw);
+      const failure = plainError(raw);
       setCallStatus({ kind: 'error', message: failure });
       setBanner({ kind: 'error', text: failure });
     } finally {
@@ -194,18 +257,24 @@ export function App() {
         method: 'POST',
       });
       if (!res.ok) throw new Error(data.error || 'Replay test failed');
-      setLastRun({
+      recordRun({
         status: data.status,
         wireTrace: data.wireTrace,
       });
       setActiveTab('wire');
       setCallStatus({ kind: 'success', label: 'Duplicate-payment check' });
+      setReplayResult({
+        httpStatus: Number(data.httpStatus) || 409,
+        message: data.body?.message || 'Duplicate settlement blocked.',
+      });
       setBanner({
         kind: 'success',
         text: `Replay Attack Defeated (HTTP ${data.httpStatus}): ${data.body?.message || 'Duplicate settlement blocked.'}`,
       });
     } catch (err) {
-      const failure = plainError(err instanceof Error ? err.message : String(err));
+      const raw = err instanceof Error ? err.message : String(err);
+      noteServerMessage(raw);
+      const failure = plainError(raw);
       setCallStatus({ kind: 'error', message: failure });
       setBanner({ kind: 'error', text: failure });
     } finally {
@@ -218,10 +287,12 @@ export function App() {
       setBanner({ kind: 'error', text: 'Provision a Testnet Agent Wallet first (Step 1).' });
       return;
     }
+    rememberOpener();
     setBusy('stream');
     setBanner(null);
     setCallStatus({ kind: 'running' });
     let streamTotal = 0;
+    let lastReceipt: RunResult['receipt'];
     let streamDone = true;
     setStreamChunks([]);
 
@@ -235,7 +306,7 @@ export function App() {
             payload: { chunkIndex: i },
           }),
         });
-        setLastRun(result);
+        recordRun(result);
 
         if (result.policy) {
           setAgent((prev) =>
@@ -264,6 +335,7 @@ export function App() {
         }
 
         streamTotal += Number.parseFloat(result.receipt.amount) || 0;
+        lastReceipt = result.receipt;
         setCapResult(null);
         setPaidCallDone(true);
         setStreamChunks((prev) => [
@@ -279,9 +351,19 @@ export function App() {
       }
       if (streamDone) {
         setCallStatus({ kind: 'success', label: 'Live Telemetry Stream', amount: streamTotal.toFixed(2) });
+        if (lastReceipt) {
+          setSheet({
+            title: 'Live Telemetry Stream settled',
+            amount: streamTotal.toFixed(2),
+            ledger: lastReceipt.ledger ?? 'live',
+            txHash: lastReceipt.txHash,
+          });
+        }
       }
     } catch (err) {
-      const failure = plainError(err instanceof Error ? err.message : String(err));
+      const raw = err instanceof Error ? err.message : String(err);
+      noteServerMessage(raw);
+      const failure = plainError(raw);
       setCallStatus({ kind: 'error', message: failure });
       setBanner({ kind: 'error', text: failure });
     } finally {
@@ -289,17 +371,22 @@ export function App() {
     }
   }
 
-  return (
-    <div className="app-shell">
-      <header className="topbar">
+  const latestReceipt = gateway?.receipts[0] ?? null;
+  const booting = !gateway?.merchantPublicKey && pollFailures === 0;
+  const bootingText = <strong>Booting... (the API may take up to a minute to wake up)</strong>;
+  const about = (
+    <details className="about-details">
+      <summary>About this demo</summary>
+      <section className="about-group" aria-label="About this demo">
+      <div className="topbar">
         <div className="brand">
           <div className="brand-icon">
             <Zap size={21} />
           </div>
           <div>
-            <h1>
+            <p className="brand-name">
               {PRODUCT_NAME} <span className="badge">MPP / HTTP 402</span>
-            </h1>
+            </p>
             <p>Autonomous AI Agent Micropayment Gateway &amp; Soroban Spending-Cap Vault on Stellar</p>
             <p className="explainer">
               {PRODUCT_NAME} lets an AI agent pay for API calls with tiny Stellar Testnet payments,
@@ -322,8 +409,10 @@ export function App() {
               </ExplorerLink>
             ) : pollFailures > 0 ? (
               <strong className="pill-offline">Offline</strong>
+            ) : tab === 'home' || isDesktop ? (
+              bootingText
             ) : (
-              <strong>Booting... (the API may take up to a minute to wake up)</strong>
+              <strong>…</strong>
             )}
           </span>
           <span className="pill">
@@ -339,7 +428,7 @@ export function App() {
             </span>
           )}
         </div>
-      </header>
+      </div>
 
       <div className="security-strip">
         <span className="sec-chip">
@@ -355,55 +444,206 @@ export function App() {
           <Activity size={13} /> Live Mainnet Telemetry &amp; On-Chain Account Auditor
         </span>
       </div>
+      </section>
+    </details>
+  );
+  const panel = (id: Tab, label: string, children: ReactNode) => (
+    <section className="tab-panel" data-tab={id} aria-label={label} hidden={tab !== id}>
+      {children}
+    </section>
+  );
 
+  function focusFirst(el: HTMLElement | null) {
+    if (!el) return;
+    if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
+    el.querySelector<HTMLElement>(FIRST_CONTROL)?.focus();
+  }
+
+  // Phone: switch tab. Desktop: everything is on screen, so move to the section instead.
+  function goTab(target: 'run' | 'caps' | 'activity') {
+    if (!isDesktop) {
+      setTab(target);
+      return;
+    }
+    if (target === 'activity') {
+      setColView('activity');
+      activityTabRef.current?.focus();
+    } else {
+      focusFirst(target === 'run' ? runRef.current : capsRef.current);
+    }
+  }
+
+  const walletCard = <WalletCard agent={agent} busy={busy} onProvision={handleProvisionAgent} />;
+  const nextUpCard = (
+    <NextUpCard
+      fundDone={agent !== null}
+      paidCallDone={paidCallDone}
+      capTested={capTested}
+      busy={busy}
+      callStatus={callStatus}
+      capResult={capResult}
+      maxPerCallXlm={agent?.policy.maxPerCallXlm ?? null}
+      latestReceipt={latestReceipt}
+      onFund={handleProvisionAgent}
+      onPaidCall={() => runSingleCall(PAID_CALL.endpoint, { ...PAID_CALL.payload }, PAID_CALL.label)}
+      onCapTest={() => {
+        const c = capTestCall(agent, auditTarget, auditNetwork);
+        runSingleCall(c.endpoint, c.payload, c.label);
+      }}
+      onGoTab={goTab}
+    />
+  );
+  const latestReceiptRow = <LatestReceipt receipt={latestReceipt} onOpen={() => goTab('activity')} />;
+  const runCard = (
+    <EndpointsCard
+      agent={agent}
+      busy={busy}
+      auditTarget={auditTarget}
+      auditNetwork={auditNetwork}
+      streamChunks={streamChunks}
+      capResult={capResult}
+      callStatus={callStatus}
+      onAuditTargetChange={setAuditTarget}
+      onAuditNetworkChange={setAuditNetwork}
+      onRunCall={runSingleCall}
+      onStream={handleStreamInference}
+    />
+  );
+  const capsProps = {
+    agent,
+    busy,
+    maxPerCallInput,
+    maxBudgetInput,
+    onMaxPerCallChange: setMaxPerCallInput,
+    onMaxBudgetChange: setMaxBudgetInput,
+    onUpdatePolicy: handleUpdatePolicy,
+  };
+  const safetyProps = { agent, busy, onUpdatePolicy: handleUpdatePolicy, onReplay: handleReplayAttackTest, replayResult };
+  const inspector = (
+    <Inspector
+      lastRun={lastRun}
+      previousTrace={previousTrace}
+      serverMessage={serverMessage}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+    />
+  );
+
+  const notices = (
+    <>
       {pollFailures > 0 && (
         <div className="banner offline" role="status">
           API server offline — retrying… (it may be waking up; this can take up to a minute)
         </div>
       )}
+      {booting && tab !== 'home' && !isDesktop && <div className="banner booting">{bootingText}</div>}
 
-      <div role="status" aria-live="polite">
-        {banner?.kind === 'success' && <div className="banner success">{banner.text}</div>}
-      </div>
-      <div role="alert">
-        {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
-      </div>
-
-      <TryItSteps fundDone={agent !== null} paidCallDone={paidCallDone} capTested={capTested} />
-
-      <div className="grid-main">
-        <div className="stack">
-          <WalletCard agent={agent} busy={busy} onProvision={handleProvisionAgent} />
-          <PolicyCard
-            agent={agent}
-            busy={busy}
-            maxPerCallInput={maxPerCallInput}
-            maxBudgetInput={maxBudgetInput}
-            onMaxPerCallChange={setMaxPerCallInput}
-            onMaxBudgetChange={setMaxBudgetInput}
-            onUpdatePolicy={handleUpdatePolicy}
-            onReplay={handleReplayAttackTest}
-          />
+      <div className="banner-dock">
+        <div role="status" aria-live="polite">
+          {banner?.kind === 'success' && <div className="banner success">{banner.text}</div>}
         </div>
-
-        <div className="stack">
-          <EndpointsCard
-            agent={agent}
-            busy={busy}
-            auditTarget={auditTarget}
-            auditNetwork={auditNetwork}
-            streamChunks={streamChunks}
-            capResult={capResult}
-            callStatus={callStatus}
-            onAuditTargetChange={setAuditTarget}
-            onAuditNetworkChange={setAuditNetwork}
-            onRunCall={runSingleCall}
-            onStream={handleStreamInference}
-          />
-          <Inspector lastRun={lastRun} activeTab={activeTab} onTabChange={setActiveTab} />
-          <Ledger gateway={gateway} />
+        <div role="alert">
+          {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
         </div>
       </div>
+    </>
+  );
+
+  const sheetEl = sheet && (
+    <ResultSheet {...sheet} returnFocusTo={openerRef.current} onClose={() => setSheet(null)} />
+  );
+
+  if (isDesktop) {
+    return (
+      <div className="app-shell app-shell--desktop">
+        <AppHeader agent={agent} />
+
+        <main className="desk-main">
+          {notices}
+          <div className="desk-cols">
+            <section className="desk-col" data-testid="col-1" aria-label="Wallet and run">
+              {walletCard}
+              <div ref={runRef}>{runCard}</div>
+            </section>
+
+            <section className="desk-col" data-testid="col-2" aria-label="Next step and caps">
+              {nextUpCard}
+              {latestReceiptRow}
+              <div ref={capsRef}>
+                <SpendingCapsCard {...capsProps} />
+              </div>
+              {about}
+            </section>
+
+            <section className="desk-col" data-testid="col-3" aria-label="Activity, developer and safety">
+              <div className="seg seg--two" role="tablist" aria-label="Column view">
+                <button
+                  ref={activityTabRef}
+                  type="button"
+                  role="tab"
+                  id="colview-tab-activity"
+                  aria-controls="colview-panel"
+                  aria-selected={colView === 'activity'}
+                  className={`seg-btn ${colView === 'activity' ? 'active' : ''}`}
+                  onClick={() => setColView('activity')}
+                >
+                  <Activity size={14} aria-hidden="true" /> Activity
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="colview-tab-developer"
+                  aria-controls="colview-panel"
+                  aria-selected={colView === 'developer'}
+                  className={`seg-btn ${colView === 'developer' ? 'active' : ''}`}
+                  onClick={() => setColView('developer')}
+                >
+                  <Code2 size={14} aria-hidden="true" /> Developer
+                </button>
+              </div>
+              <div role="tabpanel" id="colview-panel" aria-labelledby={`colview-tab-${colView}`} className="colview-panel">
+                {colView === 'activity' ? <Ledger gateway={gateway} /> : inspector}
+              </div>
+              <SafetyCard {...safetyProps} />
+            </section>
+          </div>
+        </main>
+
+        {sheetEl}
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-shell">
+      <AppHeader agent={agent} />
+
+      <main className="app-scroll">
+        {notices}
+
+        {panel(
+          'home',
+          'Home',
+          <div className="stack home-stack">
+            {walletCard}
+            {nextUpCard}
+            {latestReceiptRow}
+            {about}
+          </div>
+        )}
+
+        {panel('run', 'Run', runCard)}
+
+        {panel('activity', 'Activity', <Ledger gateway={gateway} />)}
+
+        {panel('caps', 'Caps', <PolicyCard {...capsProps} {...safetyProps} />)}
+
+        {panel('developer', 'Developer', inspector)}
+      </main>
+
+      <BottomMenu active={tab} onChange={setTab} />
+
+      {sheetEl}
     </div>
   );
 }

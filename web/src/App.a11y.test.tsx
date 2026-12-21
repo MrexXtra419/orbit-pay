@@ -38,7 +38,7 @@ afterEach(() => vi.unstubAllGlobals());
 async function provision() {
   render(<App />);
   await act(async () => {});
-  await userEvent.click(screen.getByRole('button', { name: /Provision|Fund|Agent/i }));
+  await userEvent.click(screen.getByRole('button', { name: /1-Click Fund Testnet Agent Wallet/i }));
 }
 
 it('announces the success banner as a polite status', async () => {
