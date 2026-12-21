@@ -138,9 +138,18 @@ it('the stream box is a collapsed-by-default details: 44px summary, its own scro
   expect(list).toMatch(/max-height:\s*\d+px/);
 });
 
-it('on phones the open stream list is short enough that the Run tab still fits (max-height <= 80px)', () => {
+it('the stream list keeps its own scroll: base rule (outside any @media) has max-height 110px and overflow-y auto', () => {
+  const m = css.match(/\n\.stream-box \.stream-list \{([^}]*)\}/);
+  expect(m).not.toBeNull();
+  expect(m![1]).toMatch(/max-height:\s*110px/);
+  expect(m![1]).toMatch(/overflow-y:\s*auto/);
+});
+
+it('on phones the open stream list floats over the rows (absolute, above the summary) so the Run tab never grows', () => {
   const m = media('(max-width: 767px)');
-  const h = m.match(/\.stream-box \.stream-list\s*\{[^}]*max-height:\s*(\d+)px/);
-  expect(h).not.toBeNull();
-  expect(Number(h![1])).toBeLessThanOrEqual(80);
+  expect(m).toMatch(/\.stream-box\s*\{[^}]*position:\s*relative/);
+  const open = m.match(/\.stream-box\[open\] \.stream-list\s*\{([^}]*)\}/);
+  expect(open).not.toBeNull();
+  expect(open![1]).toMatch(/position:\s*absolute/);
+  expect(open![1]).toMatch(/bottom:\s*100%/);
 });

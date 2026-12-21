@@ -593,12 +593,26 @@ a:hover {
   padding-bottom: 8px;
 }
 
-/* Phone: leave the Run tab inside the screen even with the list open (96px of slack at 360x800). */
+/* Phone: the open list floats over the rows above its summary, so opening it never makes the Run tab taller. */
 @media (max-width: 767px) {
-  .stream-box .stream-list {
-    max-height: 76px;
+  .stream-box {
+    position: relative;
+  }
+
+  .stream-box[open] .stream-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    z-index: 5;
+    padding: 0 12px 8px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(18, 22, 66, 0.16);
   }
 }
+
 
 .stream-line {
   padding: 7px 0;
