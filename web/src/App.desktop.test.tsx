@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { PRODUCT_NAME } from './brand';
@@ -81,6 +81,13 @@ async function fund() {
   await boot();
   fireEvent.click(screen.getByRole('button', { name: /1-Click Fund Testnet Agent Wallet/i }));
   await screen.findByText(/Funded real Stellar Testnet agent/);
+  await idle();
+}
+
+// The banner shows before the status refetch finishes and `busy` clears; controls are disabled until then.
+// Clicking "Open Run/Caps" in that window finds no enabled control (a flake seen once in CI).
+async function idle() {
+  await waitFor(() => expect(within(col(1)).getByRole('button', { name: 'Run Paid Call' })).toBeEnabled());
 }
 
 it('(a) renders no bottom menu / Main navigation and no tab panels', async () => {
@@ -222,6 +229,7 @@ it('Open Activity switches column 3 to Activity; Open Caps / Open Run focus thei
   await screen.findByRole('dialog');
   fireEvent.keyDown(document, { key: 'Escape' });
   await within(col(2)).findByText(/Step 3 of 4/);
+  await idle();
   fireEvent.click(within(col(2)).getByRole('button', { name: /Open Caps/ }));
   expect(within(col(2)).getByRole('heading', { name: /Spending caps/ }).closest('section')!.contains(document.activeElement)).toBe(true);
   fireEvent.click(within(col(3)).getByRole('tab', { name: 'Developer' }));
