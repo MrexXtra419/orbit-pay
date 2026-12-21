@@ -438,14 +438,15 @@ Tests: `web/src/uiReferences.test.ts` (this section names all three, and says "n
 - The provision banner shows the raw server error (an old test requires it); other flows map raw network text to plain words (`web/src/errors.ts`).
 - Mobbin was not reachable, so none of the patterns were confirmed on real screens. Contrast of the focus ring on the blue button gradient was not measured (the ring sits outside the button, offset 2 px).
 
-## Day 6 blocked items (logged, not fixed)
-* **Task 2 blocked after two checker fails.** Round 1: Run tab overflowed 390x800 and 360x800; banners pushed layout. Round 2 (after the fix round): Run, banners and Home now fit,
-  but at 360x800 Home scrolls the page by 11 px (811 vs 800) after a blocked over-cap call, because the red "Next up" status box wraps to 3 lines (`.next-status--bad`).
-  At 768x800 Run scrolls 19 px after a blocked call (the audit card still ends above the menu). Root cause: status text is not clamped and the padding is not tightened on small phones.
-  Options: (1) clamp `.next-status--bad` to 2 lines and tighten padding at <=400 px (about 2 lines of CSS plus a test); (2) shorten the blocked message shown in the box and keep the full text in the red banner;
-  (3) accept a small scroll on a 360-wide phone in this one state. Not applied because the rules stop a task after a second checker fail; Musty decides.
-* **Run tab after a stream:** at 360x800 and 390x800 the page scrolls (1021 px document vs 800) once the three stream chunks are listed, because the chunk list adds about 220 px. Calls without a stream fit. Fix idea: give the chunk list its own scroll box like the Activity list.
-* **Success banner can clip:** `.banner-dock .banner` is capped at 56 px, so a 3-line message ("Funded real Stellar Testnet agent ... via Friendbot") is cut at 360 and 390 px wide. It clears after 6 s. Fix idea: raise the cap to about 96 px.
+## Day 6 fixes and open items
+### Fixed (day 6 follow-up run)
+* **Task 2 unblocked (Home blocked box).** The red Next up box now reads "Blocked before signing. 0.80 is over your 0.50 cap. No money moved." (real price and cap; when money did move it says "Blocked by the cap. X.XX XLM was spent by this call."), padding 8px 10px at <=400 px, no ellipsis. Measured: Home after a blocked call is 800/800 at 360 and 390. Code: `web/src/components/NextUpCard.tsx`, test `App.home.test.tsx` ("blocked box shows the agent's real per-call cap", "blocked box with money spent ...").
+* **Run after a stream.** The chunk list is a collapsed `<details class="stream-box">` with a one-line summary ("Stream: 3 of 3 chunks settled", 44 px). Opened, it has its own scroll (110 px); on phones it floats over the rows above the summary, so the page never grows. Measured at 360 and 390: 800/800 collapsed and open. Tests: `EndpointsCard.stream.test.tsx`, `App.stream.test.tsx`, `fitCss.test.ts`.
+* **Success banner.** The overlay grows to fit its text (no 56 px cap, long strings wrap). Measured at 360: 3 lines, 84 px, nothing clipped; page height unchanged. Tests: `fitCss.test.ts`, `App.banner.test.tsx`.
+### Still open (accepted or out of scope)
+* At 768 px some states scroll the page 20 to 60 px (Run closed 827, Caps 820, Activity with 6 receipts); accepted. At 768 the open stream list is not floating (the floating rule is for under 768 px).
+* Manrope is named first in the font stack but not bundled (untestable here; adding it could re-wrap the 360 px screens).
+* Tests were not run on Windows (written path-safe; Glory runs them).
 * **Flaky wait:** `App.sheet.test.tsx` (first test) and `App.desktop.test.tsx` (f) each failed once in a full parallel run (cold start, 1 s default wait); both pass on rerun. Fixed in day 6: `web/src/test/setup.ts` now sets the testing-library async timeout to 4 s (not proven by a test, since the flake is a timing race; watch for a repeat).
 * **Hub check (day 6):** `gh issue view 1 --repo TheHydratedPelicanCoder/studio-hq` failed with `HTTP 403: GitHub GraphQL is not available from Claude Code sessions`. Not read, no workaround tried.
 * **Judge dry run (day 6, Glory's main `52b1849`, empty folder):** clone and `npm install` worked; `npm run dev` served the page on 5173 (HTTP 200); the API on 4020 exited at startup (no Friendbot route in the sandbox, see "For other lanes"). The page loaded (old day 5 look, since main has no day 6 UI) and showed the offline banner. Nothing was clicked.
