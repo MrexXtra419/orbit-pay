@@ -111,3 +111,13 @@ Verified live on **Stellar Testnet (`stellar:testnet`)** & **Protocol 30 (`sorob
 * **Soroban `AgentVault` contract vs. gateway policy:** `contracts/agent-vault` is deployed on Stellar Testnet (`CAJONEJXXVE64YQCIHJNLYIGIDPGH6OSR4DKGHM4W6IOMYM5OYA5NJMB`) and passes its Rust unit tests, while the live HTTP 402 demo currently enforces the matching spending-cap policy in `@orbit-pay/mpp-core` and settles native Testnet XLM payments directly on Horizon rather than routing each HTTP call through a Soroban `pay_mpp` contract invocation.
 * **Contract deploy script:** `scripts/deploy-contract.ps1` is PowerShell-only (no POSIX `.sh` wrapper yet).
 * **Mocked in automated tests only:** Unit tests (`npm test`, `npm -w web test`) mock `fetch` / Horizon responses so CI runs deterministically offline; live Testnet settlement is verified via `npm run dev` and `npm run demo:cli`.
+
+---
+
+## Team
+
+| Member | GitHub | Scope |
+| :--- | :--- | :--- |
+| **ThePelicanator** | [`@TheHydratedPelicanCoder`](https://github.com/TheHydratedPelicanCoder) | Lead, Architecture, Initial Build, Live Deployment & DoraHacks Submission |
+| **Musty** | [`@MrexXtra419`](https://github.com/MrexXtra419) | Lane C (`web/` Dashboard, App Shell, Wire Inspector, A11y, Tests & Cloudflare Pages) |
+| **Isaiah** | [`@Timigami0`](https://github.com/Timigami0) | Lane A & B (`mpp-core`, Soroban `AgentVault` Hardening, Server Security, CI & Render) |
