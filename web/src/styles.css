@@ -277,7 +277,7 @@ a:hover {
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.12s ease, filter 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  transition: transform 150ms ease, opacity 150ms ease, border-color 150ms ease, background 150ms ease;
 }
 
 .btn:active:not(:disabled) {
@@ -289,7 +289,6 @@ a:hover {
   border-color: var(--disabled-bg);
   color: var(--disabled-fg);
   box-shadow: none;
-  filter: none;
   cursor: not-allowed;
 }
 
@@ -298,9 +297,6 @@ a:hover {
   color: #ffffff;
 }
 
-.btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
 
 .btn-secondary {
   background: var(--surface-elevated);
@@ -363,7 +359,6 @@ a:hover {
 .progress-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--accent), var(--accent-soft));
-  transition: width 0.3s ease;
 }
 
 .progress-fill.near-limit {
@@ -424,7 +419,7 @@ a:hover {
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
-  transition: border-color 0.15s ease;
+  transition: transform 150ms ease, border-color 150ms ease;
 }
 
 .endpoint-card:hover {
@@ -927,6 +922,28 @@ summary:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  /* no hover lift, no press scale */
+  .btn:hover,
+  .next-btn:hover,
+  .menu-tab:hover,
+  .endpoint-card:hover,
+  button.latest-receipt:hover,
+  a.ledger-row-main:hover,
+  .copy-btn:hover,
+  .banner-dismiss:hover,
+  .sheet-verify:hover,
+  .btn:active,
+  .next-btn:active,
+  .menu-tab:active,
+  .endpoint-card:active,
+  button.latest-receipt:active,
+  a.ledger-row-main:active,
+  .copy-btn:active,
+  .banner-dismiss:active,
+  .sheet-verify:active {
+    transform: none !important;
   }
 
   *,
@@ -2957,4 +2974,52 @@ a.ledger-row-main:hover {
     flex-wrap: wrap;
     row-gap: 0;
   }
+}
+
+/* Motion (day 8): only transform and opacity move, 150ms. Lift is for mouse only. */
+.btn-primary,
+.next-btn,
+.menu-tab,
+button.latest-receipt,
+a.ledger-row-main,
+.copy-btn,
+.banner-dismiss,
+.sheet-verify {
+  transition: transform 150ms ease, opacity 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.next-btn:active,
+.menu-tab:active,
+.endpoint-card:active,
+button.latest-receipt:active,
+a.ledger-row-main:active,
+.copy-btn:active,
+.banner-dismiss:active,
+.sheet-verify:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+
+  .btn:hover:not(:disabled):not(:active),
+  .next-btn:hover:not(:active),
+  .menu-tab:hover:not(:active),
+  .endpoint-card:hover:not(:active),
+  button.latest-receipt:hover:not(:active),
+  a.ledger-row-main:hover:not(:active),
+  .copy-btn:hover:not(:active),
+  .banner-dismiss:hover:not(:active),
+  .sheet-verify:hover:not(:active) {
+    transform: translateY(-1px);
+  }
+}
+
+/* Focus ring drawn inside the control where an overflow:hidden or overflow:auto parent would clip it */
+a.ledger-row-main:focus-visible,
+button.latest-receipt:focus-visible {
+  outline-offset: -3px;
+  box-shadow: 0 0 0 2px #ffffff inset;
 }
