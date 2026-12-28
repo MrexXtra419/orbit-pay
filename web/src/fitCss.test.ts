@@ -28,8 +28,9 @@ function media(query: string): string {
   return parts.join('\n');
 }
 
-it('the header height is a CSS variable matching the pinned header (138px)', () => {
+it('the header height is a CSS variable matching the pinned header (138px; 122px on phones, day 8)', () => {
   expect(rule(':root')).toMatch(/--header-h:\s*138px/);
+  expect(media('(max-width: 480px)')).toMatch(/--header-h:\s*122px/);
 });
 
 it('success/error banners live in a fixed overlay under the header, not in the flow', () => {
