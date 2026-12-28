@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { txUrl } from '../explorer';
 import { STEPS, TryItSteps, currentStepIndex } from './TryItSteps';
 import { PRICES } from './EndpointsCard';
+import { WakingNotice } from './WakingNotice';
 import type { CallStatus, CapResult } from './EndpointsCard';
 import type { MppReceipt } from '../types';
 
@@ -49,7 +50,7 @@ export function NextUpCard({
     if (!capResult) {
       statusText = 'Blocked: this call stopped at the spending cap.';
     } else if (capResult.spentDelta === 0 && maxPerCallXlm !== null) {
-      statusText = `Blocked before signing. ${PRICES.cap.toFixed(2)} is over your ${maxPerCallXlm.toFixed(2)} cap. No money moved.`;
+      statusText = `Blocked before signing. ${PRICES.cap.toFixed(2)} XLM is over your ${maxPerCallXlm.toFixed(2)} XLM cap. No money moved.`;
     } else if (capResult.spentDelta === 0) {
       statusText = 'Blocked before signing. No money moved.';
     } else {
@@ -118,6 +119,7 @@ export function NextUpCard({
       >
         {statusText}
       </div>
+      <WakingNotice running={callStatus.kind === 'running'} />
       {current === 3 && !latestReceipt && (
         <p className="next-note">Run a paid call first to get a receipt link.</p>
       )}

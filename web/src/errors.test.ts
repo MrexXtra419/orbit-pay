@@ -24,7 +24,7 @@ describe('plainError', () => {
     'Could not reach the API server. Check your connection and try again.',
     'Per-call cap exceeded',
     'Friendbot down',
-    'Provision a Testnet Agent Wallet first (Step 1).',
+    'There is no agent wallet yet. Fund one on the Home tab, then try again.',
     'Call failed',
   ])('passes the already plain message %j through unchanged', (msg) => {
     expect(plainError(msg)).toBe(msg);

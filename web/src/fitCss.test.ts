@@ -28,8 +28,9 @@ function media(query: string): string {
   return parts.join('\n');
 }
 
-it('the header height is a CSS variable matching the pinned header (138px)', () => {
+it('the header height is a CSS variable matching the pinned header (138px; 122px on phones, day 8)', () => {
   expect(rule(':root')).toMatch(/--header-h:\s*138px/);
+  expect(media('(max-width: 480px)')).toMatch(/--header-h:\s*122px/);
 });
 
 it('success/error banners live in a fixed overlay under the header, not in the flow', () => {
@@ -63,10 +64,10 @@ it('row descriptions clamp to one line at 400px and below', () => {
   expect(rule('.call-desc', m)).toMatch(/-webkit-line-clamp:\s*1/);
 });
 
-it('the call name never wraps and the Run card title is clamped', () => {
+it('the call name never wraps and the Run card title is not clamped (day 8: short heading, no ellipsis)', () => {
   expect(rule('.call-name')).toMatch(/white-space:\s*nowrap/);
   expect(rule('.call-name')).toMatch(/text-overflow:\s*ellipsis/);
-  expect(rule('.run-card .card-title')).toMatch(/line-clamp:\s*2/);
+  expect(rule('.run-card .card-title')).not.toMatch(/line-clamp/);
 });
 
 it('the wallet address link has a 44px tap area', () => {

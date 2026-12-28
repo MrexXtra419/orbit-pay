@@ -100,7 +100,7 @@ export function Inspector({ lastRun, previousTrace = null, serverMessage = null,
           )}
           {!lastRun?.data ? (
             <p className="muted" style={{ fontSize: '0.84rem', margin: 0 }}>
-              Run any paid endpoint above to inspect live Stellar Mainnet telemetry, SDEX
+              Open the Run tab and run a paid call to inspect live Stellar Mainnet telemetry, SDEX
               orderbook depth, or a real on-chain account security audit.
             </p>
           ) : lastRun.data.audit ? (

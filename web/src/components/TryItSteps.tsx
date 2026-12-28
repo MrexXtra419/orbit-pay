@@ -2,7 +2,7 @@ type Props = { fundDone: boolean; paidCallDone: boolean; capTested: boolean };
 
 export const STEPS = [
   { label: 'Fund the wallet', hint: 'Create a Testnet wallet funded by Friendbot. Testnet money only.' },
-  { label: 'Run a paid call', hint: 'Pay for the 0.25 XLM market brief with a real Testnet payment.' },
+  { label: 'Run a paid call', hint: 'Pay for the 0.25 XLM market brief with a Testnet payment.' },
   {
     label: 'Test the cap',
     hint: 'Try the 0.80 XLM call: it is over the 0.50 XLM cap and gets blocked.',

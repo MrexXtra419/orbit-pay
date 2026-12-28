@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Activity, Code2, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'lucide-react';
+import { Activity, Code2, ExternalLink, Lock, Shield, ShieldCheck, X, Zap } from 'lucide-react';
 import { requestJson } from './api';
 import { PRODUCT_NAME } from './brand';
 import { config } from './config';
-import { plainError } from './errors';
+import { NEED_AGENT_MESSAGE, plainError } from './errors';
 import { pluralize, shortKey } from './format';
 import { ExplorerLink } from './components/ExplorerLink';
 import { EndpointsCard, PAID_CALL, capTestCall } from './components/EndpointsCard';
@@ -48,6 +48,8 @@ export function App() {
   const [busy, setBusy] = useState<string | null>(null);
   const [replayResult, setReplayResult] = useState<{ httpStatus: number; message: string } | null>(null);
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  // The banner the person closed. Every new message is a new object, so it shows again.
+  const [dismissedBanner, setDismissedBanner] = useState<typeof banner>(null);
   const [lastRun, setLastRun] = useState<RunResult | null>(null);
   const [streamChunks, setStreamChunks] = useState<StreamChunk[]>([]);
   // Developer tab: the trace a newer run replaced, and the raw text of the last failed call.
@@ -175,7 +177,7 @@ export function App() {
 
   async function runSingleCall(endpoint: string, payload: Record<string, unknown>, label: string) {
     if (!agent) {
-      setBanner({ kind: 'error', text: 'Provision a Testnet Agent Wallet first (Step 1).' });
+      setBanner({ kind: 'error', text: NEED_AGENT_MESSAGE });
       return;
     }
     rememberOpener();
@@ -284,7 +286,7 @@ export function App() {
 
   async function handleStreamInference() {
     if (!agent) {
-      setBanner({ kind: 'error', text: 'Provision a Testnet Agent Wallet first (Step 1).' });
+      setBanner({ kind: 'error', text: NEED_AGENT_MESSAGE });
       return;
     }
     rememberOpener();
@@ -390,7 +392,7 @@ export function App() {
             <p>Autonomous AI Agent Micropayment Gateway &amp; Soroban Spending-Cap Vault on Stellar</p>
             <p className="explainer">
               {PRODUCT_NAME} lets an AI agent pay for API calls with tiny Stellar Testnet payments,
-              under a spending cap. Built for judges and developers: follow the 4 steps below.
+              under a spending cap. Built for judges and developers: follow the steps in Next up.
             </p>
           </div>
         </div>
@@ -529,6 +531,18 @@ export function App() {
     />
   );
 
+  const shownBanner = banner && banner !== dismissedBanner ? banner : null;
+  const dismissButton = (
+    <button
+      type="button"
+      className="banner-dismiss"
+      aria-label="Dismiss message"
+      onClick={() => setDismissedBanner(banner)}
+    >
+      <X size={18} aria-hidden="true" />
+    </button>
+  );
+
   const notices = (
     <>
       {pollFailures > 0 && (
@@ -540,10 +554,20 @@ export function App() {
 
       <div className="banner-dock">
         <div role="status" aria-live="polite">
-          {banner?.kind === 'success' && <div className="banner success">{banner.text}</div>}
+          {shownBanner?.kind === 'success' && (
+            <div className="banner success">
+              <span className="banner-text">{shownBanner.text}</span>
+              {dismissButton}
+            </div>
+          )}
         </div>
         <div role="alert">
-          {banner?.kind === 'error' && <div className="banner error">{banner.text}</div>}
+          {shownBanner?.kind === 'error' && (
+            <div className="banner error">
+              <span className="banner-text">{shownBanner.text}</span>
+              {dismissButton}
+            </div>
+          )}
         </div>
       </div>
     </>

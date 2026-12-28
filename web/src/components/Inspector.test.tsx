@@ -13,7 +13,7 @@ function Harness({ lastRun, initial = 'data' }: { lastRun: RunResult | null; ini
 
 it('shows empty states for the data and wire tabs', async () => {
   render(<Harness lastRun={null} />);
-  expect(screen.getByText(/Run any paid endpoint above/)).toBeInTheDocument();
+  expect(screen.getByText(/Open the Run tab and run a paid call/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('tab', { name: /HTTP 402 Wire Trace/ }));
   expect(screen.getByRole('tab', { name: /HTTP 402 Wire Trace/ })).toHaveAttribute('aria-selected', 'true');
   expect(screen.getByText(/No wire trace yet/)).toBeInTheDocument();
