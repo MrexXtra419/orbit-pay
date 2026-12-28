@@ -26,8 +26,8 @@ export function Ledger({ gateway }: LedgerProps) {
 
       {receipts.length === 0 ? (
         <p className="muted" style={{ fontSize: '0.83rem', margin: 0 }}>
-          No settled micropayments yet. Fund an agent wallet and run any paid call above to
-          see real Stellar Testnet transactions appear here.
+          No settled micropayments yet. Fund the wallet on the Home tab, then open the Run tab and
+          run a paid call. Its real Stellar Testnet transaction appears here.
         </p>
       ) : (
         <>

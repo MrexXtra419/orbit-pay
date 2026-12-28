@@ -70,7 +70,7 @@ it('keeps the challenge id with its copy button', () => {
 
 it('empty state is unchanged and has no list items or note', () => {
   render(<Ledger gateway={gw([])} />);
-  expect(screen.getByText(/No settled micropayments yet\. Fund an agent wallet and run any paid call above to see real Stellar Testnet transactions appear here\./)).toBeInTheDocument();
+  expect(screen.getByText(/No settled micropayments yet\. Fund the wallet on the Home tab, then open the Run tab and run a paid call\. Its real Stellar Testnet transaction appears here\./)).toBeInTheDocument();
   expect(screen.getByText('0 RECEIPTS')).toBeInTheDocument();
   expect(screen.queryAllByRole('listitem')).toHaveLength(0);
 });

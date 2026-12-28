@@ -105,7 +105,7 @@ it('(c) step 3 primary runs the over-cap call; blocked box is red; Step 4 of 4, 
   await screen.findByText(/Policy Guard Blocked/);
   const box = screen.getByTestId('next-status');
   expect(box).toHaveClass('next-status--bad');
-  expect(box).toHaveTextContent('Blocked before signing. 0.80 is over your 0.50 cap. No money moved.');
+  expect(box).toHaveTextContent('Blocked before signing. 0.80 XLM is over your 0.50 XLM cap. No money moved.');
   expect(chip()).toHaveTextContent('Step 4 of 4');
   expect(screen.getByTestId('next-footnote')).toHaveTextContent('Last step');
   const calls = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(([u]) => String(u).includes('/run'));
@@ -129,7 +129,7 @@ it('blocked box shows the agent\'s real per-call cap, not a fixed number', async
   fireEvent.click(primary());
   await screen.findByText(/Policy Guard Blocked/);
   expect(screen.getByTestId('next-status')).toHaveTextContent(
-    'Blocked before signing. 0.80 is over your 0.20 cap. No money moved.',
+    'Blocked before signing. 0.80 XLM is over your 0.20 XLM cap. No money moved.',
   );
 });
 

@@ -4,7 +4,7 @@ import { Activity, Code2, ExternalLink, Lock, Shield, ShieldCheck, Zap } from 'l
 import { requestJson } from './api';
 import { PRODUCT_NAME } from './brand';
 import { config } from './config';
-import { plainError } from './errors';
+import { NEED_AGENT_MESSAGE, plainError } from './errors';
 import { pluralize, shortKey } from './format';
 import { ExplorerLink } from './components/ExplorerLink';
 import { EndpointsCard, PAID_CALL, capTestCall } from './components/EndpointsCard';
@@ -175,7 +175,7 @@ export function App() {
 
   async function runSingleCall(endpoint: string, payload: Record<string, unknown>, label: string) {
     if (!agent) {
-      setBanner({ kind: 'error', text: 'Provision a Testnet Agent Wallet first (Step 1).' });
+      setBanner({ kind: 'error', text: NEED_AGENT_MESSAGE });
       return;
     }
     rememberOpener();
@@ -284,7 +284,7 @@ export function App() {
 
   async function handleStreamInference() {
     if (!agent) {
-      setBanner({ kind: 'error', text: 'Provision a Testnet Agent Wallet first (Step 1).' });
+      setBanner({ kind: 'error', text: NEED_AGENT_MESSAGE });
       return;
     }
     rememberOpener();
@@ -390,7 +390,7 @@ export function App() {
             <p>Autonomous AI Agent Micropayment Gateway &amp; Soroban Spending-Cap Vault on Stellar</p>
             <p className="explainer">
               {PRODUCT_NAME} lets an AI agent pay for API calls with tiny Stellar Testnet payments,
-              under a spending cap. Built for judges and developers: follow the 4 steps below.
+              under a spending cap. Built for judges and developers: follow the steps in Next up.
             </p>
           </div>
         </div>

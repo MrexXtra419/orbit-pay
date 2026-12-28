@@ -63,10 +63,10 @@ it('row descriptions clamp to one line at 400px and below', () => {
   expect(rule('.call-desc', m)).toMatch(/-webkit-line-clamp:\s*1/);
 });
 
-it('the call name never wraps and the Run card title is clamped', () => {
+it('the call name never wraps and the Run card title is not clamped (day 8: short heading, no ellipsis)', () => {
   expect(rule('.call-name')).toMatch(/white-space:\s*nowrap/);
   expect(rule('.call-name')).toMatch(/text-overflow:\s*ellipsis/);
-  expect(rule('.run-card .card-title')).toMatch(/line-clamp:\s*2/);
+  expect(rule('.run-card .card-title')).not.toMatch(/line-clamp/);
 });
 
 it('the wallet address link has a 44px tap area', () => {

@@ -12,6 +12,7 @@
   --ok-tint: #DDF6EA;
   --bad: #A92E22;
   --bad-tint: #FCE8E5;
+  --on-bad: #ffffff;
   --amber-bg: #FFE7B3;
   --amber-text: #7A4A00;
   --accent: #3347FF;
@@ -659,9 +660,14 @@ th {
 }
 
 .banner.error {
-  border-color: rgba(239, 68, 68, 0.5);
-  background: rgba(239, 68, 68, 0.12);
-  color: var(--status-error-fg);
+  border-color: var(--bad);
+  background: var(--bad);
+  color: var(--on-bad);
+}
+
+.banner.error a,
+.banner.error svg {
+  color: var(--on-bad);
 }
 
 .banner.success {
@@ -1162,6 +1168,44 @@ summary:focus-visible,
   font-size: var(--text-xs);
 }
 
+.call-status--error {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bad);
+  color: var(--on-bad);
+}
+
+.call-status--error a,
+.call-status--error svg {
+  color: var(--on-bad);
+}
+
+.waking-notice {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.waking-notice:empty {
+  display: none;
+}
+
+.card-sub {
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.field-label {
+  display: block;
+  margin: 0 0 4px;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+
 .btn[aria-busy="true"] {
   cursor: progress;
 }
@@ -1580,10 +1624,15 @@ body {
 }
 
 .next-status--bad {
-  background: var(--bad-tint);
+  background: var(--bad);
   border-color: var(--bad);
-  color: var(--bad);
+  color: var(--on-bad);
   font-weight: 600;
+}
+
+.next-status--bad a,
+.next-status--bad svg {
+  color: var(--on-bad);
 }
 
 .next-note {
@@ -1882,7 +1931,8 @@ button.latest-receipt:hover {
 }
 
 .banner-dock .banner.error {
-  background: var(--bad-tint);
+  background: var(--bad);
+  color: var(--on-bad);
 }
 
 .run-card .call-status {
@@ -1907,11 +1957,6 @@ button.latest-receipt:hover {
 }
 
 .run-card .card-title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   font-size: var(--text-sm);
   line-height: 1.3;
 }

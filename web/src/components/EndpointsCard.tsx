@@ -2,6 +2,7 @@ import { Activity, ExternalLink, Play, Radio, ShieldAlert } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { shortKey } from '../format';
 import { ExplorerLink } from './ExplorerLink';
+import { WakingNotice } from './WakingNotice';
 import type { AgentState } from '../types';
 
 export type AuditNetwork = 'stellar:testnet' | 'stellar:pubnet';
@@ -157,10 +158,11 @@ export function EndpointsCard({
     <section className="card run-card">
       <div className="card-header">
         <h2 className="card-title">
-          <Activity size={17} /> 3. Metered Stellar APIs (Testnet Payments; Mainnet &amp; Testnet Data)
+          <Activity size={17} /> Metered Stellar APIs
         </h2>
         <span className="badge">ZERO MOCK DATA</span>
       </div>
+      <p className="card-sub">(Testnet Payments; Mainnet &amp; Testnet Data)</p>
 
       <div className="call-rows" data-testid="call-rows">
         {rows.map((r) => {
@@ -199,14 +201,24 @@ export function EndpointsCard({
         })}
       </div>
 
-      <div role="status" aria-live="polite" data-testid="call-status" className="call-status">
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="call-status"
+        className={`call-status${callStatus.kind === 'error' ? ' call-status--error' : ''}`}
+      >
         <CallStatusLine status={callStatus} />
       </div>
+      <WakingNotice running={callStatus.kind === 'running'} />
 
       <div className="audit-options">
         <h3 className="audit-options-title">Account check options</h3>
         <div className="field">
+          <label className="field-label" htmlFor="check-address">
+            Account address
+          </label>
           <input
+            id="check-address"
             aria-label="Stellar address to audit"
             placeholder="Paste G... address (defaults to agent)"
             value={auditTarget}
@@ -214,7 +226,11 @@ export function EndpointsCard({
           />
         </div>
         <div className="field">
+          <label className="field-label" htmlFor="check-network">
+            Network
+          </label>
           <select
+            id="check-network"
             aria-label="Target network"
             value={auditNetwork}
             onChange={(e) =>

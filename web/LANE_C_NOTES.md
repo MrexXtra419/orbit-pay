@@ -158,7 +158,7 @@ Raw grep (includes code identifiers, so it is larger than the UI list):
 Raw grep count: 54 lines. UI-text list below: 16 entries (UI count tested by `web/src/wordingList.test.ts`,
 decisions and the changed line tested by `web/src/wordingDecision.test.ts`).
 
-1. `web/src/components/Inspector.tsx:103` · text: `Run any paid endpoint above to inspect live Stellar Mainnet telemetry, SDEX`
+1. `web/src/components/Inspector.tsx:103` · text: `Open the Run tab and run a paid call to inspect live Stellar Mainnet telemetry, SDEX`
    - Keep the claim: unchanged, or add 'read-only': '...inspect live Stellar Mainnet telemetry (read-only), SDEX'
    - Say Testnet only: Run any paid endpoint above to inspect live Stellar Testnet telemetry, SDEX (the API would also have to read Testnet)
    - Decision: keep — describes what the app does today: it reads live Mainnet telemetry (read-only). The Testnet-only line would be false while the market brief reads Mainnet.
@@ -170,47 +170,47 @@ decisions and the changed line tested by `web/src/wordingDecision.test.ts`).
    - Keep the claim: unchanged, or 'Mainnet Ledger (read-only)'
    - Say Testnet only: Testnet Ledger (only if the API's market brief reads Testnet)
    - Decision: keep — labels a Mainnet ledger number the market brief reads (read-only); no payment or readiness claim.
-4. `web/src/components/EndpointsCard.tsx:160` · text: `<Activity size={17} /> 3. Metered Stellar APIs (Testnet Payments; Mainnet &amp; Testnet Data)`
+4. `web/src/components/EndpointsCard.tsx:165` · text: `<p className="card-sub">(Testnet Payments; Mainnet &amp; Testnet Data)</p>`
    - Keep the claim: unchanged, or '3. Metered Stellar APIs (Read-only Mainnet Data, Testnet Payments)'
    - Say Testnet only: 3. Metered Stellar APIs (Testnet Payments; Mainnet & Testnet Data) (applied; the plain 'Testnet Only' version would misstate the Mainnet data)
    - Decision: Testnet-only — sits next to 'Metered' and 'Live Mainnet', so it can read as paid calls on Mainnet. Now says payments are Testnet and only the data is Mainnet. The shorter 'Testnet Only' line was not used because the screen still shows Mainnet data.
-5. `web/src/components/EndpointsCard.tsx:114` · text: `'Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX orderbook spread.',`
+5. `web/src/components/EndpointsCard.tsx:115` · text: `'Pulls live Mainnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX orderbook spread.',`
    - Keep the claim: unchanged, or 'Reads live Mainnet Horizon ledger throughput (read-only), ...'
    - Say Testnet only: Pulls live Testnet Horizon ledger throughput, fee percentiles, and XLM/USDC SDEX
    - Decision: keep — describes the read-only Mainnet Horizon read the market brief performs today.
-6. `web/src/components/EndpointsCard.tsx:31` · text: `payload: { prompt: 'Live Stellar Mainnet throughput & XLM/USDC liquidity' },`
+6. `web/src/components/EndpointsCard.tsx:32` · text: `payload: { prompt: 'Live Stellar Mainnet throughput & XLM/USDC liquidity' },`
    - Keep the claim: unchanged (text sent to the API as the prompt)
    - Say Testnet only: Live Stellar Testnet throughput & XLM/USDC liquidity
    - Decision: keep — this is the prompt text sent to the API, not a UI claim; changing it would change the request.
-7. `web/src/components/EndpointsCard.tsx:144` · text: `intent: 'cap test / auditor',`
+7. `web/src/components/EndpointsCard.tsx:145` · text: `intent: 'cap test / auditor',`
    - Keep the claim: unchanged
    - Say Testnet only: cap test / Testnet auditor
    - Decision: keep — badge for the auditor view; no payment or readiness claim.
-8. `web/src/components/EndpointsCard.tsx:40` · text: `label: 'On-Chain Account Auditor',`
+8. `web/src/components/EndpointsCard.tsx:41` · text: `label: 'On-Chain Account Auditor',`
    - Keep the claim: unchanged
    - Say Testnet only: Testnet Account Auditor
    - Decision: keep — feature name of the auditor view the app offers today.
-9. `web/src/components/EndpointsCard.tsx:143` · text: `description: 'Audits any Stellar G... address (signers, thresholds, flags). Exceeds 0.50 XLM default cap!',`
+9. `web/src/components/EndpointsCard.tsx:144` · text: `description: 'Audits any Stellar G... address (signers, thresholds, flags). Exceeds 0.50 XLM default cap!',`
    - Keep the claim: unchanged
    - Say Testnet only: Audits any Stellar Testnet G... address (signers, thresholds,
    - Decision: keep — describes what the auditor does today (reads any address).
-10. `web/src/components/EndpointsCard.tsx:210` · text: `aria-label="Stellar address to audit"`
+10. `web/src/components/EndpointsCard.tsx:222` · text: `aria-label="Stellar address to audit"`
    - Keep the claim: unchanged
    - Say Testnet only: Stellar Testnet address to audit
    - Decision: keep — accessibility label for the audit address field; describes the field.
-11. `web/src/components/EndpointsCard.tsx:224` · text: `<option value="stellar:testnet">Audit on Testnet</option>`
+11. `web/src/components/EndpointsCard.tsx:240` · text: `<option value="stellar:testnet">Audit on Testnet</option>`
    - Keep the claim: unchanged
    - Say Testnet only: Audit on Testnet (unchanged)
    - Decision: keep — Testnet option; already accurate.
-12. `web/src/components/EndpointsCard.tsx:225` · text: `<option value="stellar:pubnet">Audit on Mainnet</option>`
+12. `web/src/components/EndpointsCard.tsx:241` · text: `<option value="stellar:pubnet">Audit on Mainnet</option>`
    - Keep the claim: unchanged, or 'Audit on Mainnet (read-only)'
    - Say Testnet only: remove the option (and the pubnet value in the same file)
    - Decision: keep — this is the Mainnet toggle: removing or rewording it would change what the screen does, so it stays and is listed as a question. It is read-only.
-13. `web/src/components/EndpointsCard.tsx:148` · text: `runLabel: 'Run Audit / Test Cap',`
+13. `web/src/components/EndpointsCard.tsx:149` · text: `runLabel: 'Run Audit / Test Cap',`
    - Keep the claim: unchanged
    - Say Testnet only: unchanged (generic verb)
    - Decision: keep — generic verb for the audit action (button label).
-14. `web/src/components/EndpointsCard.tsx:149` · text: `busyLabel: 'Auditing...',`
+14. `web/src/components/EndpointsCard.tsx:150` · text: `busyLabel: 'Auditing...',`
    - Keep the claim: unchanged
    - Say Testnet only: unchanged (generic verb)
    - Decision: keep — generic verb for the audit action (progress label).
