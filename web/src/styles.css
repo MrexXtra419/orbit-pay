@@ -1993,7 +1993,7 @@ button.latest-receipt:hover {
 .banner-dismiss:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: -3px;
-  box-shadow: 0 0 0 2px #ffffff inset;
+  box-shadow: 0 0 0 2px var(--surface) inset;
 }
 
 .banner-dock .banner.success {
@@ -2068,7 +2068,29 @@ button.latest-receipt:hover {
   }
 
   .audit-options .cap-result {
-    line-height: 1.35;
+    line-height: 1.25;
+  }
+
+  .audit-options-title {
+    line-height: 1.2;
+  }
+
+  .audit-options .field label,
+  .audit-options .field-label {
+    line-height: 1.2;
+    margin-bottom: 0;
+  }
+
+  .audit-options .field {
+    gap: 2px;
+  }
+
+  .run-card .call-status {
+    margin-top: 4px;
+  }
+
+  .banner.offline {
+    margin-bottom: 8px;
   }
 
   .call-rows {
@@ -2908,6 +2930,7 @@ a.ledger-row-main:hover {
     flex-direction: column;
     gap: 10px;
     padding: 12px 2px 16px;
+    scroll-padding: 8px;
   }
 
   .desk-col > * {
@@ -3021,5 +3044,5 @@ a.ledger-row-main:active,
 a.ledger-row-main:focus-visible,
 button.latest-receipt:focus-visible {
   outline-offset: -3px;
-  box-shadow: 0 0 0 2px #ffffff inset;
+  box-shadow: 0 0 0 2px var(--surface) inset;
 }

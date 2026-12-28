@@ -94,3 +94,16 @@ it('the Activity list scrolls inside its card on tablet widths instead of growin
   expect(m).toMatch(/\.ledger-list\s*\{[^}]*max-height:\s*calc\([^)]*var\(--header-h\)/);
   expect(m).toMatch(/\.ledger-list\s*\{[^}]*overflow-y:\s*auto/);
 });
+
+it('the Run options and status block is tight enough on 360px phones for the waking state to fit 740px, without a font under 12px', () => {
+  const phone = media('(max-width: 400px)');
+  expect(rule('.audit-options-title', phone)).toMatch(/line-height:\s*1\.2\b/);
+  expect(rule('.audit-options .field-label', phone)).toMatch(/margin-bottom:\s*0/);
+  expect(rule('.audit-options .field', phone)).toMatch(/gap:\s*2px/);
+  expect(rule('.run-card .call-status', phone)).toMatch(/margin-top:\s*4px/);
+  for (const size of px(phone, 'font-size')) expect(size).toBeGreaterThanOrEqual(12);
+});
+
+it('the offline notice leaves a 8px gap (not 16px) on 360px phones so Home still fits 740px', () => {
+  expect(rule('.banner.offline', media('(max-width: 400px)'))).toMatch(/margin-bottom:\s*8px/);
+});

@@ -174,4 +174,30 @@ describe('motion css', () => {
       expect(active, s).toContain(s);
     }
   });
+  it('every selector with a hover lift or press effect is also reset in the reduced-motion transform:none rule', () => {
+    const base = (sel: string) => sel.trim().replace(/:(hover|active)(:not\([^)]*\))*/g, '').replace(/:not\([^)]*\)/g, '');
+    const effect = rules.filter(
+      (r) => /:(hover|active)/.test(r.selector) && /(^|[\s;])transform\s*:\s*(translateY\(-[12]px\)|scale\()/.test(r.body) && !r.context.some((c) => /prefers-reduced-motion/.test(c)),
+    );
+    expect(effect.length).toBeGreaterThan(0);
+    const reduced = rules
+      .filter((r) => r.context.some((c) => /prefers-reduced-motion:\s*reduce/.test(c)) && /transform:\s*none/.test(r.body))
+      .flatMap((r) => r.selector.split(','))
+      .map((s) => s.trim());
+    const missing: string[] = [];
+    for (const r of effect) {
+      for (const part of r.selector.split(',')) {
+        const kind = /:hover/.test(part) ? 'hover' : 'active';
+        const b = base(part);
+        if (!reduced.includes(`${b}:${kind}`)) missing.push(`${b}:${kind}`);
+      }
+    }
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('desktop columns keep 8px scroll padding so a focus ring is not clipped at the top edge', () => {
+    const col = rules.find((r) => r.selector.trim() === '.desk-col' && r.context.some((c) => /min-width:\s*1000px/.test(c)));
+    expect(col).toBeDefined();
+    expect(col!.body).toMatch(/scroll-padding:\s*8px/);
+  });
 });
