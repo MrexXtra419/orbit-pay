@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react';
 import { CopyButton } from './CopyButton';
 import { ExplorerLink } from './ExplorerLink';
 import { ShortId, shorten } from './ShortId';
+import { pluralize } from '../format';
 import type { GatewayStatus } from '../types';
 
 interface LedgerProps {
@@ -20,7 +21,7 @@ export function Ledger({ gateway }: LedgerProps) {
     <section className="card ledger-card">
       <div className="card-header">
         <h2 className="card-title">Verified On-Chain Settlement Ledger</h2>
-        <span className="badge">{receipts.length} RECEIPTS</span>
+        <span className="badge">{`${receipts.length} ${pluralize(receipts.length, 'RECEIPT', 'RECEIPTS')}`}</span>
       </div>
 
       {receipts.length === 0 ? (
