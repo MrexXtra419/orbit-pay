@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react';
 import { meterPercent } from '../meter';
+import { pluralize } from '../format';
 import { ShortId } from './ShortId';
 import { StatusBadge } from './StatusBadge';
 import type { AgentState } from '../types';
@@ -60,7 +61,7 @@ export function WalletCard({ agent, busy, onProvision }: WalletCardProps) {
       <details className="wallet-details">
         <summary>
           {agent ? (
-            <span>{agent.policy.callsCount} calls settled</span>
+            <span>{`${agent.policy.callsCount} ${pluralize(agent.policy.callsCount, 'call')} settled`}</span>
           ) : (
             <span>Testnet money only: no real funds are used.</span>
           )}

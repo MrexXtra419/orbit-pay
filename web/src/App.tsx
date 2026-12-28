@@ -5,7 +5,7 @@ import { requestJson } from './api';
 import { PRODUCT_NAME } from './brand';
 import { config } from './config';
 import { plainError } from './errors';
-import { shortKey } from './format';
+import { pluralize, shortKey } from './format';
 import { ExplorerLink } from './components/ExplorerLink';
 import { EndpointsCard, PAID_CALL, capTestCall } from './components/EndpointsCard';
 import type { AuditNetwork, CallStatus, CapResult, StreamChunk } from './components/EndpointsCard';
@@ -417,7 +417,7 @@ export function App() {
           </span>
           <span className="pill">
             Settled: <strong>{gateway?.stats.totalSettledXlm ?? '0.0000'} XLM</strong> (
-            {gateway?.stats.totalCallsSettled ?? 0} calls)
+            {`${gateway?.stats.totalCallsSettled ?? 0} ${pluralize(gateway?.stats.totalCallsSettled ?? 0, 'call')})`}
           </span>
           {vaultContractId && (
             <span className="pill">

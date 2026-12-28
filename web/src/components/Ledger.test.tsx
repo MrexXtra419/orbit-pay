@@ -47,7 +47,7 @@ it('renders a receipt row', () => {
       }}
     />
   );
-  expect(screen.getByText('1 RECEIPTS')).toBeInTheDocument();
+  expect(screen.getByText('1 RECEIPT')).toBeInTheDocument();
   expect(screen.getByRole('listitem')).toBeInTheDocument();
   expect(screen.getByText('chal_test_1')).toBeInTheDocument();
   expect(screen.getByText('0.25 XLM')).toBeInTheDocument();
